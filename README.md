@@ -2,11 +2,12 @@
 
 An experimental Home Assistant custom integration for compatible BLE NIXIE clocks using service `FFF0` and characteristic `FFF1`.
 
-> **Status: experimental test build 0.1.0.** The integration has not yet been validated from Home Assistant against the physical clock. Back up your HA configuration before testing.
+> **Status: experimental test build 0.1.1.** The integration has not yet been validated from Home Assistant against the physical clock. Back up your HA configuration before testing.
 
 ## Features
 
 - Connects through Home Assistant Bluetooth.
+- Uses Home Assistant's BLE retry connector for more reliable connection establishment.
 - Sends the Amber-compatible query frame and decodes the observed LED, switch and time frames.
 - Exposes diagnostic sensors for protocol state and clock settings.
 - Provides an explicit **Sync time** button. It queries the clock first, preserves the six timer bytes received, then sends current Home Assistant local date/time.
