@@ -1,6 +1,6 @@
 # Installation and test instructions
 
-This guide covers version **0.3.1** and the **NixTime-W Wendy** clock.
+This guide covers version **0.4.0** and the **NixTime-W Wendy** clock.
 
 ## Identifying the clock
 
@@ -56,7 +56,7 @@ The clock is also associated with a companion **WeChat Mini Program (小程序)*
 4. Confirm the final path is `/config/custom_components/nixie_clock/manifest.json`.
 5. Restart Home Assistant and open **Settings → Devices & services → Add integration**.
 
-## Updating to 0.3.1
+## Updating to 0.4.0
 
 Update the repository in Marketplace or HACS and restart Home Assistant. For manual installation, replace the existing `custom_components/nixie_clock` folder with the new version, then restart. Keep the existing config entry; do not remove and re-add the integration.
 
@@ -73,9 +73,55 @@ Four native Home Assistant light entities represent the four clock digits:
 
 Each supports hue and saturation through the standard light interface. Brightness is one shared master value on the clock, so adjusting brightness or turning off one digit affects all four digits.
 
-The eight raw hue/saturation number controls have been removed because the native lights now provide colour editing. The master **Brightness** number (0–255) and **Backlight mode** select remain available.
+The eight raw hue/saturation number controls have been removed because the native lights now provide colour editing. The master **Brightness** number (0–255), **Backlight mode** select and new **Lighting preset** select remain available.
 
 After restarting Home Assistant, the eight hue/saturation number entities will no longer be created. If their old entity-registry entries remain visible as unavailable, remove those obsolete entries from **Settings → Devices & services → Entities**.
+
+
+
+## Presets, scenes and automations
+
+The **Lighting preset** select provides five built-in colour palettes:
+
+| Preset | Appearance |
+|---|---|
+| Warm white | Soft, low-saturation white |
+| Amber | Saturated amber across all four digits |
+| Ice blue | Cool blue across all four digits |
+| Ocean gradient | Four related blue/teal shades |
+| Rainbow | A different hue on each digit |
+
+Presets change only the four hue/saturation pairs. The current master brightness and backlight animation mode are preserved. If the user changes a digit after applying a preset, the select reports no matching preset until the four digit colours match one of the built-in palettes again.
+
+### Home Assistant scenes
+
+Create a scene in **Settings → Automations & scenes → Scenes** and add the four Nixie digit lights. Set each digit's colour and save the scene. Home Assistant stores and restores the native light states, including each digit's hue/saturation and the shared brightness state.
+
+### Home Assistant automations
+
+Automations can call the standard light action for individual digits or select a complete preset. Replace the placeholder entity IDs below with the IDs shown in your Home Assistant instance.
+
+Apply a preset:
+
+```yaml
+action: select.select_option
+target:
+  entity_id: YOUR_NIXIE_LIGHTING_PRESET_SELECT
+data:
+  option: Rainbow
+```
+
+Set an individual digit:
+
+```yaml
+action: light.turn_on
+target:
+  entity_id: YOUR_NIXIE_HOUR_FIRST_DIGIT_LIGHT
+data:
+  hs_color:
+    - 35
+    - 85
+```
 
 ### Clock functions
 
@@ -85,11 +131,11 @@ After restarting Home Assistant, the eight hue/saturation number entities will n
 - **Power-off time**, **Power-on time** and **Alarm time**.
 - **Sync time** button.
 
-## What's changed in 0.3.1
+## What's changed in 0.4.0
 
-The four native Home Assistant HS lights now use digit-specific names: Hour first digit, Hour second digit, Minute first digit and Minute second digit. Their unique IDs remain stable. The eight redundant raw hue/saturation number entities have been removed; the master brightness number and backlight-mode select remain.
+Version 0.4.0 adds the **Lighting preset** select with Warm white, Amber, Ice blue, Ocean gradient and Rainbow. Presets update the eight hue/saturation bytes for all four digits as one debounced LED-frame batch. They preserve the current master brightness and backlight mode.
 
-A **Refresh status** button now requests an immediate full BLE status refresh. The diagnostic **Last successful refresh** sensor reports the timestamp of the most recent successful full status query.
+The native digit lights are supported directly by Home Assistant scenes and standard light actions. The Lighting preset select can be used in automations with `select.select_option`. The guide above includes examples. The digit-specific entity names, removed raw hue/saturation controls, master brightness, manual refresh button and Last successful refresh sensor from 0.3.1 remain unchanged.
 
 The release also retains the quieter logging introduced during housekeeping: routine BLE timing and slider progress messages are removed.
 
@@ -106,7 +152,7 @@ Routine query timing, transaction timing and slider progress messages have been 
 
 ## First test after updating
 
-The owner has confirmed that the 0.3.0 native lighting interface works as expected. Version 0.3.1's digit-specific names, removal of hue/saturation number entities, manual refresh button and last-refresh sensor require validation after updating.
+The owner has confirmed that the 0.3.0 native lighting interface works as expected. The owner has confirmed the 0.3.1 digit names, simplified controls, manual refresh button and timestamp sensor. Version 0.4.0's preset selection and scene/automation workflows require validation after updating.
 
 1. Keep the clock close to the Home Assistant Bluetooth adapter or proxy.
 2. Confirm **Nixie Protocol handshake** reports `true`.
@@ -117,13 +163,16 @@ The owner has confirmed that the 0.3.0 native lighting interface works as expect
 7. Confirm the Group 1–4 hue/saturation number entities are no longer loaded, while **Brightness** and **Backlight mode** remain.
 8. Press **Refresh status** and confirm the **Last successful refresh** timestamp updates.
 9. Test a switch, a timer and time synchronization.
-10. Check **Settings → System → Logs** only if a control fails or the handshake is incomplete.
+10. Select each preset and confirm all four digit colours change together while brightness and backlight mode stay the same.
+11. Create and activate a Home Assistant scene containing the four digit lights.
+12. Test an automation action using both `light.turn_on` and `select.select_option`.
+13. Check **Settings → System → Logs** only if a control fails or the handshake is incomplete.
 
 Routine successful operations no longer produce query, transaction or slider progress messages. When reporting a failure, copy the concise Nixie warning/error message from the log.
 
 ## Troubleshooting
 
-- **Controls missing:** confirm the installed version is 0.3.1 and restart Home Assistant after the update.
+- **Controls missing:** confirm the installed version is 0.4.0 and restart Home Assistant after the update.
 - **LED control fails:** stop adjusting sliders and copy the Nixie error message from the Home Assistant log.
 - **A write is not confirmed:** the integration checks the relevant frame after writing. Do not repeatedly retry the same setting.
 - **Clock not discovered:** make sure it is powered on and nearby. A Bluetooth proxy may be needed if it is out of range.
