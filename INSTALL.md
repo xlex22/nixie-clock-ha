@@ -1,6 +1,6 @@
 # Installation and test instructions
 
-This guide covers the experimental 0.2.0 build and the **NixTime-W Wendy** clock.
+This guide covers version **0.2.1** and the **NixTime-W Wendy** clock.
 
 ## Identifying the clock
 
@@ -27,8 +27,8 @@ The clock is also associated with a companion **WeChat Mini Program (小程序)*
 ## Option A — Home Assistant Marketplace (Home Assistant 2026.11 and newer)
 
 1. Open **Settings → Marketplace**.
-2. Select **Add from link** in the upper-right corner.
-3. Enter `https://github.com/xlex22/nixie-clock-ha` under **GitHub link**.
+2. Select **Add from link**.
+3. Enter `https://github.com/xlex22/nixie-clock-ha`.
 4. Select **Add**. Choose **Integration** if prompted.
 5. Open the repository entry in Marketplace and select **Install**.
 6. Restart Home Assistant if requested.
@@ -60,11 +60,11 @@ The clock is also associated with a companion **WeChat Mini Program (小程序)*
 5. Restart Home Assistant.
 6. Add **Nixie Clock (FFF0 BLE)** under **Settings → Devices & services**.
 
-## Updating from 0.1.1 to 0.2.0
+## Updating from 0.2.0 to 0.2.1
 
 Update the repository in Marketplace or HACS and restart Home Assistant. For manual installation, replace the existing `custom_components/nixie_clock` folder with the new version, then restart.
 
-After restart, open the **Nixie Clock** device page. The editable controls should be grouped with the existing diagnostic entities. You should not need to remove and re-add the config entry.
+The config entry and existing entity IDs should be retained; do not remove and re-add the integration merely to update it.
 
 ## Available controls
 
@@ -78,53 +78,51 @@ After restart, open the **Nixie Clock** device page. The editable controls shoul
 ### Clock functions
 
 - **Hour format** — 24-hour or 12-hour.
-- **Mute**.
-- **Blinking colon**.
-- **Remote control lock**.
+- **Mute**, **Blinking colon** and **Remote control lock**.
 - **Timed power-off**, **Timed power-on** and **Alarm** enable switches.
 - **Power-off time**, **Power-on time** and **Alarm time**.
+- **Sync time** button.
 
-The numeric hue/saturation values and the mode codes follow the Amber protocol definitions. The integration writes each of the four saturation bytes independently.
+## Slider behaviour in 0.2.1
 
-## How writes are handled
+Brightness and the four hue/saturation groups use a **650 ms trailing debounce**:
 
-For every changed setting, the integration:
+1. Each slider movement updates the displayed Home Assistant value immediately.
+2. New movements within the debounce period reset the timer.
+3. After 650 ms without another slider change, the integration opens one BLE session.
+4. It queries the latest clock settings.
+5. It combines all queued slider changes into one LED frame, preserving any other LED settings and reserved bytes.
+6. It writes the frame and queries again to verify the requested bytes.
 
-1. Connects and subscribes to notifications.
-2. Sends the known query frame.
-3. Requires the LED, switch and time response frames before writing.
-4. Changes only the requested byte(s) in the appropriate 14-byte frame.
-5. Preserves reserved and unrelated settings from the latest clock report.
-6. Uses a GATT write request and queries the clock again.
-7. Confirms the changed byte(s) are reported before updating the entity state.
+This is a trailing debounce, not continuous live streaming. The LED update is sent after you pause moving the slider. Changes to different LED sliders made during the same debounce window are coalesced into the same frame.
 
-Changing a timer time also writes the current Home Assistant local date/time into the time frame, matching the reference app's timer-write behavior. The six timer bytes not being edited are preserved.
+Switches and option selections remain immediate and retain their existing query/write/readback path. Timer and time-sync operations are unchanged.
 
-## First test and normal use
+If a batch fails verification, the integration logs the error and refreshes from the clock so the UI can return to the values actually reported by the device.
 
-The owner has tested version 0.2.0 with a NixTime-W Wendy clock. The diagnostic entities populated correctly, time sync worked, and the available switches, selectors, brightness, colour-group and timer controls all worked on the tested unit.
+## First test after updating
 
-When first installing or testing with another unit/firmware:
+The owner has confirmed that version 0.2.0 worked with the NixTime-W Wendy clock. Version 0.2.1's debounce/batching change still needs testing on the physical unit.
 
 1. Keep the clock close to the Home Assistant Bluetooth adapter or proxy.
 2. Confirm **Nixie Protocol handshake** reports `true`.
-3. Test one low-impact switch first, such as **Mute** or **Blinking colon**.
-4. Test one timer time.
-5. Then test **Brightness**, **Backlight mode** and the colour groups.
+3. Move the brightness slider and pause. Check that the clock changes after the short debounce interval.
+4. Move one hue or saturation slider and pause.
+5. Change two or more LED sliders in quick succession and check that all final values are applied.
+6. Confirm that the other LED groups, mode and clock display remain unchanged.
+7. Test a toggle and mode selection to confirm they remain immediate.
 
-Brightness and colour-group sliders can feel slower than toggles and selections because they use the guarded BLE read/write/readback process. Debouncing and batching are planned as possible optimizations.
-
-The clock's observed RTC notification fields were zero even after querying. Verify time sync on the physical display.
+If a write is not confirmed or the display behaves unexpectedly, stop further LED tests and collect the Home Assistant logs. Do not repeatedly resend the same setting.
 
 ## Troubleshooting
 
-- **Controls missing:** confirm the installed version is 0.2.0 and restart Home Assistant after the update.
-- **Write not confirmed:** the integration checks the post-write response. If the requested value is not reported, it raises an error. Do not repeatedly retry the same setting.
+- **Controls missing:** confirm the installed version is 0.2.1 and restart Home Assistant after the update.
+- **Slider value changes in HA but not on the clock:** wait for the debounce period to complete, then check logs for a failed batch/readback.
+- **Slider reverts:** the clock did not confirm the requested value; inspect logs and verify the physical setting.
 - **Clock not discovered:** make sure it is powered on and nearby. A Bluetooth proxy may be needed if it is out of range.
 - **Connection or handshake fails:** check Home Assistant logs and ensure a phone app is not holding the BLE connection.
-- **Clock display changes unexpectedly:** stop editing settings, note which control was changed, and save the relevant logs.
 
-When reporting a problem, include your Home Assistant Core version, install method, Bluetooth adapter/proxy details, the setting changed and the resulting physical display behavior. Remove Bluetooth addresses and other personal information before posting logs publicly.
+When reporting a problem, include your Home Assistant Core version, install method, Bluetooth adapter/proxy details, the entity you adjusted and the resulting physical display behavior. Remove Bluetooth addresses and other personal information before posting logs publicly.
 
 ## Uninstallation
 
