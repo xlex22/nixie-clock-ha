@@ -83,9 +83,9 @@ Version 0.3.0 is a maintenance update focused on reducing routine Home Assistant
 
 Version 0.2.4 now waits only for the response relevant to the operation:
 
-- LED controls read and verify `0x7F).
-- Switches read and verify `0x16).
-- Timer controls and time sync read and verify `0x99).
+- LED controls read and verify `0x7F`.
+- Switches read and verify `0x16`.
+- Timer controls and time sync read and verify `0x99`.
 - Normal diagnostic refresh still collects all three frames.
 
 The current frame is still read before editing, unrelated bytes in that frame are preserved, and a follow-up query still verifies the change. The coordinator keeps the last reported values for unrelated entity groups instead of clearing them during a partial settings query.
@@ -110,7 +110,7 @@ Routine successful operations no longer produce query, transaction or slider pro
 ## Troubleshooting
 
 - **Controls missing:** confirm the installed version is 0.3.0 and restart Home Assistant after the update.
-- **LED query receives no 0x7F frame:** stop adjusting sliders and provide the full query warning.
+- **LED control fails:** stop adjusting sliders and copy the Nixie error message from the Home Assistant log.
 - **A write is not confirmed:** the integration checks the relevant frame after writing. Do not repeatedly retry the same setting.
 - **Clock not discovered:** make sure it is powered on and nearby. A Bluetooth proxy may be needed if it is out of range.
 - **Connection or handshake fails:** check Home Assistant logs and ensure a phone app is not holding the BLE connection.
