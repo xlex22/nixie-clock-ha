@@ -1,6 +1,6 @@
 # Installation and test instructions
 
-This guide covers the experimental 0.1.1 build.
+This guide covers the experimental 0.2.0 build.
 
 ## Requirements
 
@@ -18,8 +18,6 @@ This guide covers the experimental 0.1.1 build.
 6. Restart Home Assistant if requested.
 7. Open **Settings → Devices & services → Add integration**.
 8. Search for **Nixie Clock (FFF0 BLE)**.
-
-Home Assistant's built-in Marketplace is documented [here](https://www.home-assistant.io/integrations/marketplace/#custom-repositories).
 
 ## Option B — HACS (Home Assistant 2026.10 and older)
 
@@ -46,29 +44,68 @@ Home Assistant's built-in Marketplace is documented [here](https://www.home-assi
 5. Restart Home Assistant.
 6. Add **Nixie Clock (FFF0 BLE)** under **Settings → Devices & services**.
 
-## Updating from 0.1.0 to 0.1.1
+## Updating from 0.1.1 to 0.2.0
 
 Update the repository in Marketplace or HACS and restart Home Assistant. For manual installation, replace the existing `custom_components/nixie_clock` folder with the new version, then restart.
 
-Version 0.1.1 changes BLE connection establishment to use `bleak_retry_connector.establish_connection()`, which retries transient connection failures and avoids Home Assistant's warning about direct `BleakClient.connect()` use. It also declares the `bluetooth_adapters` dependency.
+After restart, open the **Nixie Clock** device page. The new editable controls should be grouped with the existing diagnostic entities.
 
-## First test
+## Available controls
+
+### Backlight and colour
+
+- **Brightness** — 0–255.
+- **Group 1–4 hue** — 0–255 for each group.
+- **Group 1–4 saturation** — 0–255 for each group.
+- **Backlight mode** — Spectrum, Breath, Static, Marquee or Rainbow.
+
+### Clock functions
+
+- **Hour format** — 24-hour or 12-hour.
+- **Mute**.
+- **Blinking colon**.
+- **Remote control lock**.
+- **Timed power-off**, **Timed power-on** and **Alarm** enable switches.
+- **Power-off time**, **Power-on time** and **Alarm time**.
+
+The numeric hue/saturation values and the mode codes follow the Amber protocol definitions. The integration does not assume that the four saturation bytes are firmware-linked; each value is written independently.
+
+## How writes are handled
+
+For every changed setting, the integration:
+
+1. Connects and subscribes to notifications.
+2. Sends the known query frame.
+3. Requires the LED, switch and time response frames before writing.
+4. Changes only the requested byte(s) in the appropriate 14-byte frame.
+5. Preserves reserved and unrelated settings from the latest clock report.
+6. Uses a GATT write request and queries the clock again.
+7. Confirms the changed byte(s) are reported before updating the entity state.
+
+Changing a timer time also writes the current Home Assistant local date/time into the time frame, matching the reference app's timer-write behavior. The six timer bytes not being edited are preserved.
+
+## First test — proceed one setting at a time
+
+**Important:** LED-frame writing has not yet been validated on this exact clock. An earlier manual LED-frame experiment changed the displayed clock time to 00:00 without changing the LED setting. The new implementation preserves the two LED reserved bytes and checks the reported result, but use caution.
 
 1. Keep the clock close to the Home Assistant Bluetooth adapter or proxy.
-2. Confirm that the diagnostic entity **Nixie Protocol handshake** reports `true`.
-3. Press **Nixie Sync time** once.
-4. Verify the time on the physical clock display.
+2. Confirm **Nixie Protocol handshake** reports `true`.
+3. First test one low-impact switch, such as **Mute** or **Blinking colon**. Change it once and check both the physical display/behavior and the corresponding reported diagnostic sensor.
+4. Test one timer time and confirm the clock reports the new time.
+5. Only after those tests, try **Brightness** or **Backlight mode**.
+6. If the displayed clock time resets, use **Sync time** after stopping further settings tests.
 
-The clock's observed RTC notification fields were zero even after querying. Therefore, a successful time write cannot be confirmed by reading those RTC fields back; verify the physical display.
+The clock's observed RTC notification fields were zero even after querying. Verify time sync on the physical display.
 
 ## Troubleshooting
 
-- **Clock not discovered:** make sure it is powered on and nearby. Check **Settings → Devices & services → Bluetooth**. A Bluetooth proxy may be needed if the clock is out of range.
-- **Connection or handshake fails:** check Home Assistant logs and ensure a phone app is not holding the BLE connection. Retry with the clock nearby.
-- **Sync button reports an error:** do not repeatedly press it. Save the relevant Home Assistant logs and report the error.
-- **Clock display does not update:** stop testing and collect logs. Do not send undocumented LED or switch frames.
+- **Controls missing:** confirm the installed version is 0.2.0 and restart Home Assistant after the update.
+- **Write not confirmed:** the integration checks the post-write response. If the requested value is not reported, it raises an error. Do not repeatedly retry the same setting.
+- **Clock not discovered:** make sure it is powered on and nearby. A Bluetooth proxy may be needed if it is out of range.
+- **Connection or handshake fails:** check Home Assistant logs and ensure a phone app is not holding the BLE connection.
+- **Clock display changes unexpectedly:** stop editing settings, note which control was changed, and save the relevant logs.
 
-When reporting a problem, include your Home Assistant Core version, install method, Bluetooth adapter/proxy details, and relevant log lines. Remove Bluetooth addresses and other personal information before posting logs publicly.
+When reporting a problem, include your Home Assistant Core version, install method, Bluetooth adapter/proxy details, the setting changed and the resulting physical display behavior. Remove Bluetooth addresses and other personal information before posting logs publicly.
 
 ## Uninstallation
 
