@@ -29,23 +29,24 @@ The clock is also associated with a companion **WeChat Mini Program (小程序)*
 - Preserves unrelated settings and reserved bytes when writing.
 - Verifies settings with a follow-up query.
 
-## Version 0.2.3 — slider performance diagnostics
+## Version 0.2.4 — query only the frame being edited
 
-Version 0.2.2 restored slider writes using an asyncio debounce task. The first physical test confirmed that brightness and colour changes are applied, but the apparent delay was around 15 seconds.
+The 0.2.3 log showed a LED settings query lasting 17.73 seconds and receiving only the LED frame (`0x7F`), while switch (`0x16`) and time (`0x99`) frames were missing. The previous write path unnecessarily required all three response frames before allowing any one setting to be changed.
 
-Version 0.2.3 keeps the 650 ms trailing debounce and existing write/readback safeguards. It adds timing logs for:
-- Time waiting for the BLE-operation lock.
-- Bluetooth connection establishment.
-- Initial status query.
-- GATT write.
-- Follow-up verification query.
-- Disconnect and total transaction duration.
+Version 0.2.4 changes that requirement:
 
-Each status query also logs how long it took to receive the three clock response frames. Incomplete responses are logged with the missing frame types. This release is intended to identify the actual source of the delay before reducing safeguards or changing the connection strategy.
+- LED settings writes wait for and verify the LED frame (`0x7F`) only.
+- Switch settings writes wait for and verify the switch frame (`0x16`) only.
+- Timer/time writes wait for and verify the time frame (`0x99`) only.
+- The full diagnostic refresh still requests all three frames.
+- The coordinator merges the freshly read frame into its existing data so unrelated sensors retain their last reported values.
+- Query logs now show required/received frame types and time spent subscribing, sending the query, waiting for notifications and unsubscribing.
+
+This does **not** disable readback verification. A setting is still written only after the relevant current frame has been received, and the changed bytes are checked against the relevant follow-up response.
 
 ## Tested status
 
-The owner has confirmed that version 0.2.0 works with a NixTime-W Wendy clock. Version 0.2.1 did not trigger LED slider writes; 0.2.2 restored slider operation but introduced a reported delay of roughly 15 seconds. Version 0.2.3 adds timing diagnostics and has not yet been physically tested.
+The owner has confirmed that version 0.2.0 works with a NixTime-W Wendy clock. Version 0.2.1 did not trigger LED slider writes; 0.2.2 restored slider operation but was slow. Version 0.2.3 identified a query case where only the LED frame was returned. Version 0.2.4 changes the write path to require only the response frame relevant to the operation; this release has not yet been physically tested.
 
 ## BLE compatibility
 
@@ -67,7 +68,7 @@ See [INSTALL.md](INSTALL.md) for step-by-step installation and updates. See [CHA
 
 ## Safety and limitations
 
-All edits are real BLE writes. Normal settings writes query the clock first, preserve unrelated/reserved bytes, and check the clock's follow-up report. Change one value at a time when testing a new firmware/model. If a write is not reflected in the follow-up report, the integration raises an error instead of silently treating the request as successful.
+All edits are real BLE writes. Settings writes query the clock for the relevant frame, preserve unrelated/reserved bytes in that frame, and verify the changed bytes with a follow-up query. The full three-frame read is retained for normal diagnostic refreshes. If a write is not reflected in the follow-up report, the integration raises an error rather than silently treating the request as successful.
 
 The clock's observed RTC readback fields were zero, so verify time sync on the physical display rather than relying on RTC readback.
 
