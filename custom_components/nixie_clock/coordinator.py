@@ -9,7 +9,6 @@ from bleak import BleakClient
 from bleak_retry_connector import BleakClientWithServiceCache, establish_connection
 from homeassistant.components import bluetooth
 from homeassistant.helpers.device_registry import DeviceInfo
-from homeassistant.helpers.event import async_call_later
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util import dt as dt_util
 
@@ -55,7 +54,7 @@ class NixieCoordinator(DataUpdateCoordinator):
         self._lock = asyncio.Lock()
         self._notify_event: asyncio.Event | None = None
         self._pending_led_changes: dict[int, int] = {}
-        self._led_flush_unsub = None
+        self._led_debounce_task: asyncio.Task | None = None
 
     @property
     def device_info(self) -> DeviceInfo:
@@ -71,10 +70,15 @@ class NixieCoordinator(DataUpdateCoordinator):
         await self.async_config_entry_first_refresh()
 
     async def async_shutdown(self):
-        """Flush queued slider changes before unloading the integration."""
-        if self._led_flush_unsub:
-            self._led_flush_unsub()
-            self._led_flush_unsub = None
+        """Cancel the debounce timer and flush any queued slider changes."""
+        task = self._led_debounce_task
+        self._led_debounce_task = None
+        if task:
+            task.cancel()
+            try:
+                await task
+            except asyncio.CancelledError:
+                pass
         if self._pending_led_changes:
             await self._flush_led_changes()
 
@@ -237,18 +241,28 @@ class NixieCoordinator(DataUpdateCoordinator):
                 self._with_pending_led_changes(dict(self.data))
             )
 
-        if self._led_flush_unsub:
-            self._led_flush_unsub()
-        self._led_flush_unsub = async_call_later(
-            self.hass,
-            _LED_DEBOUNCE_SECONDS,
-            self._async_led_debounce_expired,
+        # Use a cancellable asyncio task rather than a callback timer. This
+        # makes the trailing-edge debounce explicit: only the last slider
+        # event in the quiet period can start the BLE transaction.
+        task = self._led_debounce_task
+        if task and not task.done():
+            task.cancel()
+        self._led_debounce_task = self.hass.async_create_task(
+            self._flush_led_after_debounce()
         )
 
-    def _async_led_debounce_expired(self, _now):
-        """Start the BLE batch after the quiet period."""
-        self._led_flush_unsub = None
-        self.hass.async_create_task(self._flush_led_changes())
+    async def _flush_led_after_debounce(self):
+        """Wait for the quiet period, then flush the accumulated LED changes."""
+        try:
+            await asyncio.sleep(_LED_DEBOUNCE_SECONDS)
+        except asyncio.CancelledError:
+            return
+
+        # Clear the timer handle before the BLE transaction. New slider
+        # movements during a write can therefore schedule a separate batch
+        # without cancelling the in-flight write.
+        self._led_debounce_task = None
+        await self._flush_led_changes()
 
     async def _flush_led_changes(self):
         """Send all queued LED-slider changes in one verified frame."""
