@@ -96,19 +96,40 @@ class NixieCoordinator(DataUpdateCoordinator):
         if self._notify_event:
             self._notify_event.set()
 
-    async def _query_frames(self, client: BleakClient) -> dict[int, bytes]:
-        """Subscribe, request status, and collect LED, switch and time reports."""
+    async def _query_frames(
+        self,
+        client: BleakClient,
+        required_frame_types: set[int] | None = None,
+    ) -> dict[int, bytes]:
+        """Query the clock and wait only for the response frame(s) required."""
+        required = set(_FRAME_FOOTERS) if required_frame_types is None else set(required_frame_types)
+        if not required or not required.issubset(_FRAME_FOOTERS):
+            raise ValueError("Invalid required Nixie response frame types")
+
         query_started = perf_counter()
+        timings = {"subscribe": 0.0, "request": 0.0, "wait": 0.0, "unsubscribe": 0.0}
         self.frames = {}
         self._notify_event = asyncio.Event()
-        await client.start_notify(CHAR_UUID, self._notification)
-        try:
-            await client.write_gatt_char(CHAR_UUID, QUERY_FRAME, response=True)
-            deadline = asyncio.get_running_loop().time() + 5
+        notifications_started = False
+        received: dict[int, bytes] = {}
 
-            while len(self.frames) < 3:
+        try:
+            phase_started = perf_counter()
+            await client.start_notify(CHAR_UUID, self._notification)
+            notifications_started = True
+            timings["subscribe"] = perf_counter() - phase_started
+
+            phase_started = perf_counter()
+            await client.write_gatt_char(CHAR_UUID, QUERY_FRAME, response=True)
+            timings["request"] = perf_counter() - phase_started
+
+            deadline = asyncio.get_running_loop().time() + 5
+            phase_started = perf_counter()
+            while not required.issubset(self.frames):
                 self._notify_event.clear()
-                if len(self.frames) >= 3:
+                # Re-check after clearing to avoid missing a notification that
+                # arrived between the loop condition and Event.clear().
+                if required.issubset(self.frames):
                     break
                 remaining = deadline - asyncio.get_running_loop().time()
                 if remaining <= 0:
@@ -117,23 +138,47 @@ class NixieCoordinator(DataUpdateCoordinator):
                     await asyncio.wait_for(self._notify_event.wait(), timeout=remaining)
                 except asyncio.TimeoutError:
                     break
-
+            timings["wait"] = perf_counter() - phase_started
             received = dict(self.frames)
-            elapsed = perf_counter() - query_started
-            missing = sorted({0x7F, 0x16, 0x99} - set(received))
-            if missing:
-                _LOGGER.warning(
-                    "Nixie status query took %.2fs and returned %s/3 frames; "
-                    "missing frame types: %s",
-                    elapsed,
-                    len(received),
-                    ", ".join(f"0x{kind:02X}" for kind in missing),
-                )
-            else:
-                _LOGGER.info("Nixie status query received all 3 frames in %.2fs", elapsed)
             return received
         finally:
-            await client.stop_notify(CHAR_UUID)
+            if notifications_started:
+                phase_started = perf_counter()
+                try:
+                    await client.stop_notify(CHAR_UUID)
+                except Exception:
+                    _LOGGER.warning("Unable to stop Nixie notifications cleanly", exc_info=True)
+                timings["unsubscribe"] = perf_counter() - phase_started
+
+            elapsed = perf_counter() - query_started
+            missing = sorted(required - set(received))
+            required_label = ", ".join(f"0x{kind:02X}" for kind in sorted(required))
+            received_label = ", ".join(f"0x{kind:02X}" for kind in sorted(received)) or "none"
+            if missing:
+                _LOGGER.warning(
+                    "Nixie status query for [%s] took %.2fs; received [%s], "
+                    "missing required [%s]. Timings: subscribe %.2fs, request %.2fs, "
+                    "wait %.2fs, unsubscribe %.2fs",
+                    required_label,
+                    elapsed,
+                    received_label,
+                    ", ".join(f"0x{kind:02X}" for kind in missing),
+                    timings["subscribe"],
+                    timings["request"],
+                    timings["wait"],
+                    timings["unsubscribe"],
+                )
+            else:
+                _LOGGER.info(
+                    "Nixie status query for [%s] received required frame(s) in %.2fs "
+                    "(subscribe %.2fs, request %.2fs, wait %.2fs, unsubscribe %.2fs)",
+                    required_label,
+                    elapsed,
+                    timings["subscribe"],
+                    timings["request"],
+                    timings["wait"],
+                    timings["unsubscribe"],
+                )
 
     async def _async_connect(self):
         """Connect using Home Assistant's BLE device and retry connector."""
@@ -358,16 +403,15 @@ class NixieCoordinator(DataUpdateCoordinator):
                     timings["connect"] = perf_counter() - phase_started
 
                     phase_started = perf_counter()
-                    frames = await self._query_frames(client)
+                    frames = await self._query_frames(client, {frame_type})
                     timings["initial_query"] = perf_counter() - phase_started
-                    if any(kind not in frames for kind in (0x7F, 0x16, 0x99)):
-                        raise RuntimeError(
-                            "Clock did not return all three status frames; no setting was written"
-                        )
 
                     current = frames.get(frame_type)
                     if current is None:
-                        raise RuntimeError("The required settings frame was not received")
+                        raise RuntimeError(
+                            f"Clock did not return the required settings frame 0x{frame_type:02X}; "
+                            "no setting was written"
+                        )
 
                     outgoing = bytearray(current)
                     for index, value in changes.items():
@@ -387,7 +431,7 @@ class NixieCoordinator(DataUpdateCoordinator):
 
                     # A GATT acknowledgement alone does not prove that the clock applied the setting.
                     phase_started = perf_counter()
-                    reported = await self._query_frames(client)
+                    reported = await self._query_frames(client, {frame_type})
                     timings["verify_query"] = perf_counter() - phase_started
                     actual = reported.get(frame_type)
                     if actual is None or any(
@@ -398,7 +442,18 @@ class NixieCoordinator(DataUpdateCoordinator):
                             "the requested setting on the follow-up query"
                         )
 
-                    updated_data = self._with_pending_led_changes(self._decode(reported))
+                    # This transaction queried only the frame being edited.
+                    # Merge that fresh frame into existing coordinator data so
+                    # unrelated sensors retain their last full-poll values.
+                    updated_data = dict(self.data or {})
+                    decoded = self._decode(reported)
+                    for key, value in decoded.items():
+                        if key.endswith("_frame") and value is None:
+                            continue
+                        if key == "handshake_complete" and not value and updated_data.get(key):
+                            continue
+                        updated_data[key] = value
+                    updated_data = self._with_pending_led_changes(updated_data)
                     self.last_error = None
                 finally:
                     if client is not None:
@@ -443,13 +498,11 @@ class NixieCoordinator(DataUpdateCoordinator):
         async with self._lock:
             client = await self._async_connect()
             try:
-                frames = await self._query_frames(client)
+                frames = await self._query_frames(client, {0x99})
                 old_time = frames.get(0x99)
-                if old_time is None or any(
-                    frame_type not in frames for frame_type in (0x16, 0x7F)
-                ):
+                if old_time is None:
                     raise RuntimeError(
-                        "Clock did not return all three status frames; no time was written"
+                        "Clock did not return its time/timer frame; no time was written"
                     )
 
                 now = dt_util.now()
