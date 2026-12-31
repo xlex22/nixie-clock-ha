@@ -1,4 +1,4 @@
-"""Native Home Assistant lights for the four Nixie colour groups."""
+"""Native Home Assistant lights for the four clock digits."""
 from __future__ import annotations
 
 from homeassistant.components.light import (
@@ -12,8 +12,16 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from .const import DOMAIN
 
 
+DIGIT_NAMES = {
+    1: "Hour first digit",
+    2: "Hour second digit",
+    3: "Minute first digit",
+    4: "Minute second digit",
+}
+
+
 async def async_setup_entry(hass, entry, async_add_entities):
-    """Set up one native light entity for each independently coloured group."""
+    """Set up the four individually addressable clock digits as lights."""
     coordinator = hass.data[DOMAIN][entry.entry_id]
     async_add_entities(
         NixieColourGroupLight(coordinator, entry, group)
@@ -22,7 +30,7 @@ async def async_setup_entry(hass, entry, async_add_entities):
 
 
 class NixieColourGroupLight(CoordinatorEntity, LightEntity):
-    """Represent one colour group on the clock as a native HS light."""
+    """Represent one clock digit as a native HS light."""
 
     _attr_supported_color_modes = {ColorMode.HS}
     _attr_icon = "mdi:led-strip-variant"
@@ -34,7 +42,7 @@ class NixieColourGroupLight(CoordinatorEntity, LightEntity):
         self.saturation_index = self.hue_index + 1
         self.hue_key = f"hue_{group}"
         self.saturation_key = f"saturation_{group}"
-        self._attr_name = f"Colour group {group}"
+        self._attr_name = DIGIT_NAMES[group]
         self._attr_unique_id = f"{entry.entry_id}_colour_group_{group}"
         self._attr_device_info = coordinator.device_info
 
