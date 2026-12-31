@@ -4,22 +4,36 @@ This guide covers the experimental 0.1.0 build.
 
 ## Requirements
 
-- Home Assistant OS or another Home Assistant installation with Bluetooth support.
+- Home Assistant with Bluetooth support.
 - Bluetooth coverage between Home Assistant (or a Bluetooth proxy) and the clock.
 - A compatible clock advertising as `NIXIE` and exposing service `FFF0` and characteristic `FFF1`.
 
-## Option A — HACS (recommended)
+## Option A — Home Assistant Marketplace (Home Assistant 2026.11 and newer)
 
-1. In Home Assistant, open **HACS**.
-2. Open the menu in the upper-right corner and select **Custom repositories**.
+Home Assistant 2026.11 introduced the built-in Marketplace, which replaces HACS. It uses the same repository format and `hacs.json` metadata.
+
+1. Open **Settings → Marketplace**.
+2. Select **Add from link** in the upper-right corner.
+3. Enter `https://github.com/xlex22/nixie-clock-ha` under **GitHub link**.
+4. Select **Add**. If prompted to choose a type, select **Integration**.
+5. Open the repository entry in Marketplace and select **Install**.
+6. Open **Settings → Devices & services → Add integration**.
+7. Search for **Nixie Clock (FFF0 BLE)** and add the discovered clock. If discovery is unavailable, use the manual Bluetooth address step if offered.
+
+Marketplace requires a public GitHub repository with `hacs.json` and the standard `custom_components/<domain>/` folder structure. See the [official Marketplace instructions](https://www.home-assistant.io/integrations/marketplace/#custom-repositories).
+
+## Option B — HACS (Home Assistant 2026.10 and older)
+
+1. Open **HACS**.
+2. Open the upper-right menu and select **Custom repositories**.
 3. Add `https://github.com/xlex22/nixie-clock-ha`.
 4. Select **Integration** as the category and add the repository.
 5. Find **Nixie Clock BLE** in HACS and download it.
 6. Restart Home Assistant.
 7. Open **Settings → Devices & services → Add integration**.
-8. Search for **Nixie Clock (FFF0 BLE)** and add the discovered clock. If discovery is unavailable, use the manual Bluetooth address step if offered.
+8. Search for **Nixie Clock (FFF0 BLE)** and add the discovered clock.
 
-## Option B — Manual installation
+## Option C — Manual installation
 
 1. Download the repository using **Code → Download ZIP**.
 2. Extract the archive.
@@ -54,5 +68,5 @@ When reporting a problem, include your Home Assistant Core version, install meth
 ## Uninstallation
 
 1. Remove the integration from **Settings → Devices & services**.
-2. Remove `/config/custom_components/nixie_clock/`.
+2. Remove `/config/custom_components/nixie_clock/` if installed manually.
 3. Restart Home Assistant.
