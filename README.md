@@ -64,6 +64,18 @@ Protocol reference: [WangZhiYao/Amber](https://github.com/WangZhiYao/Amber).
 
 See [INSTALL.md](INSTALL.md) for step-by-step installation and updates. See [CHANGELOG.md](CHANGELOG.md) for release notes.
 
+## Proposed development order
+
+| Version | Main improvement |
+| ------- | ---------------- |
+| 0.2.1 | Slider debounce and batched writes |
+| 0.3.0 | Native lighting interface and colour groups |
+| 0.3.1 | Diagnostics and manual refresh |
+| 0.4.0 | Presets, scenes and automation support |
+| 1.0.0 | Testing, documentation and stable release |
+
+The 0.3.0 log cleanup is maintenance work, not a replacement for the planned native lighting interface and colour-group controls. Version 0.3.0 remains in development against this roadmap until that main improvement is implemented and tested on the physical clock.
+
 ## Safety and limitations
 
 All edits are real BLE writes. Settings writes query the clock for the relevant frame, preserve unrelated/reserved bytes in that frame, and verify the changed bytes with a follow-up query. The full three-frame read is retained for normal diagnostic refreshes. If a write is not reflected in the follow-up report, the integration raises an error rather than silently treating the request as successful.
