@@ -24,12 +24,12 @@ async def async_setup_entry(hass, entry, async_add_entities):
     """Set up the four individually addressable clock digits as lights."""
     coordinator = hass.data[DOMAIN][entry.entry_id]
     async_add_entities(
-        NixieColourGroupLight(coordinator, entry, group)
+        NixieDigitLight(coordinator, entry, group)
         for group in range(1, 5)
     )
 
 
-class NixieColourGroupLight(CoordinatorEntity, LightEntity):
+class NixieDigitLight(CoordinatorEntity, LightEntity):
     """Represent one clock digit as a native HS light."""
 
     _attr_supported_color_modes = {ColorMode.HS}
