@@ -1,6 +1,6 @@
 # Installation and test instructions
 
-This guide covers version **0.2.4** and the **NixTime-W Wendy** clock.
+This guide covers version **0.3.0** and the **NixTime-W Wendy** clock.
 
 ## Identifying the clock
 
@@ -56,7 +56,7 @@ The clock is also associated with a companion **WeChat Mini Program (小程序)*
 4. Confirm the final path is `/config/custom_components/nixie_clock/manifest.json`.
 5. Restart Home Assistant and open **Settings → Devices & services → Add integration**.
 
-## Updating from 0.2.3 to 0.2.4
+## Updating to 0.3.0
 
 Update the repository in Marketplace or HACS and restart Home Assistant. For manual installation, replace the existing `custom_components/nixie_clock` folder with the new version, then restart. Keep the existing config entry; do not remove and re-add the integration.
 
@@ -77,9 +77,9 @@ Update the repository in Marketplace or HACS and restart Home Assistant. For man
 - **Power-off time**, **Power-on time** and **Alarm time**.
 - **Sync time** button.
 
-## What's changed in 0.2.4
+## What's changed in 0.3.0
 
-The 0.2.3 log showed a query lasting 17.73 seconds which returned only the LED settings frame (`0x7F`); the switch (`0x16`) and time (`0x99`) frames were missing. The prior write logic required all three frames for every setting operation, so no LED write was attempted.
+Version 0.3.0 is a maintenance update focused on reducing routine Home Assistant log output. It retains the per-frame query and readback behavior introduced in 0.2.4.
 
 Version 0.2.4 now waits only for the response relevant to the operation:
 
@@ -90,11 +90,11 @@ Version 0.2.4 now waits only for the response relevant to the operation:
 
 The current frame is still read before editing, unrelated bytes in that frame are preserved, and a follow-up query still verifies the change. The coordinator keeps the last reported values for unrelated entity groups instead of clearing them during a partial settings query.
 
-The query logs now break down subscribe, query request, notification wait and unsubscribe durations, and show which response frame types were received. This should make the source of any remaining delay visible.
+Routine query timing, transaction timing and slider progress messages have been removed. Concise warnings and errors remain for actual BLE or recovery failures.
 
 ## First test after updating
 
-Version 0.2.0's controls were confirmed working on the owner's NixTime-W Wendy clock. Version 0.2.4's per-frame query behavior needs a new physical test.
+Version 0.2.0's controls were confirmed working on the owner's NixTime-W Wendy clock. Version 0.3.0 does not change BLE behavior; it keeps the per-frame query and verification path from 0.2.4.
 
 1. Keep the clock close to the Home Assistant Bluetooth adapter or proxy.
 2. Confirm **Nixie Protocol handshake** reports `true`.
@@ -103,28 +103,19 @@ Version 0.2.0's controls were confirmed working on the owner's NixTime-W Wendy c
 5. Change one hue or saturation value and pause.
 6. Confirm that all other entities remain populated and retain their settings.
 7. Test a switch and a timer to confirm those operations still work.
-8. Check **Settings → System → Logs** for the Nixie query and transaction timing entries.
+8. Check **Settings → System → Logs** only if a control fails or the handshake is incomplete.
 
-### Log entries to look for
-
-A successful LED adjustment should show a query requiring only `[0x7F]`, followed by a verification query also requiring only `[0x7F]`. Look for:
-
-- `Nixie status query for [0x7F] received required frame(s)...`
-- `Nixie settings transaction timing (frame 0x7F): ...`
-
-The query log reports how long was spent subscribing to notifications, writing the query frame, waiting for the required response, and unsubscribing.
-
-If the query still takes many seconds, copy both query timing lines and the final transaction timing line. They will help isolate whether the delay is notification subscription, the BLE query write, response wait, notification shutdown, connection or write/readback.
+Routine successful operations no longer produce query, transaction or slider progress messages. When reporting a failure, copy the concise Nixie warning/error message from the log.
 
 ## Troubleshooting
 
-- **Controls missing:** confirm the installed version is 0.2.4 and restart Home Assistant after the update.
+- **Controls missing:** confirm the installed version is 0.3.0 and restart Home Assistant after the update.
 - **LED query receives no 0x7F frame:** stop adjusting sliders and provide the full query warning.
 - **A write is not confirmed:** the integration checks the relevant frame after writing. Do not repeatedly retry the same setting.
 - **Clock not discovered:** make sure it is powered on and nearby. A Bluetooth proxy may be needed if it is out of range.
 - **Connection or handshake fails:** check Home Assistant logs and ensure a phone app is not holding the BLE connection.
 
-When reporting a problem, include your Home Assistant Core version, install method, Bluetooth adapter/proxy details and the timing lines. Remove Bluetooth addresses and other personal information before posting logs publicly.
+When reporting a problem, include your Home Assistant Core version, install method, Bluetooth adapter/proxy details and the relevant warning/error message. Remove Bluetooth addresses and other personal information before posting logs publicly.
 
 ## Uninstallation
 
