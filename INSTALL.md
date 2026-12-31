@@ -62,7 +62,11 @@ Update the repository in Marketplace or HACS and restart Home Assistant. For man
 
 ## Available controls
 
-### Backlight and colour
+### Native lighting
+
+Four native Home Assistant light entities are provided: **Colour group 1–4**. Each supports hue, saturation and brightness through the standard light interface. Hue and saturation are independent per group; brightness is one shared master value on the clock, so adjusting brightness or turning off one group affects all four groups.
+
+The original numeric entities remain available as advanced raw-byte controls:
 
 - **Brightness** — 0–255.
 - **Group 1–4 hue** — 0–255 for each group.
@@ -79,7 +83,9 @@ Update the repository in Marketplace or HACS and restart Home Assistant. For man
 
 ## What's changed in 0.3.0
 
-Version 0.3.0 is a maintenance update focused on reducing routine Home Assistant log output. It retains the per-frame query and readback behavior introduced in 0.2.4.
+Version 0.3.0 adds four native Home Assistant HS lights for the clock's four colour groups. Hue and saturation are independent per group, while brightness is shared by the device. Native light changes use the existing 650 ms debounced LED queue and the established read-before-write and readback-verification process.
+
+The release also retains the quieter logging introduced during housekeeping: routine BLE timing and slider progress messages are removed.
 
 Version 0.2.4 now waits only for the response relevant to the operation:
 
@@ -98,12 +104,13 @@ Version 0.2.0's controls were confirmed working on the owner's NixTime-W Wendy c
 
 1. Keep the clock close to the Home Assistant Bluetooth adapter or proxy.
 2. Confirm **Nixie Protocol handshake** reports `true`.
-3. Change brightness by a noticeable amount and pause for two seconds.
-4. Confirm that the physical brightness changes.
-5. Change one hue or saturation value and pause.
-6. Confirm that all other entities remain populated and retain their settings.
-7. Test a switch and a timer to confirm those operations still work.
-8. Check **Settings → System → Logs** only if a control fails or the handshake is incomplete.
+3. Open each **Colour group 1–4** light and confirm its reported hue/saturation values.
+4. Change the colour of one group and confirm the other three groups retain their colours.
+5. Adjust brightness from one group and confirm that the shared master brightness changes for all four lights.
+6. Turn one group off and confirm that the clock's shared backlight turns off for all groups; turn it back on and confirm all groups illuminate.
+7. Confirm that the existing raw-byte number controls and backlight-mode select still work.
+8. Test a switch and a timer to confirm those operations still work.
+9. Check **Settings → System → Logs** only if a control fails or the handshake is incomplete.
 
 Routine successful operations no longer produce query, transaction or slider progress messages. When reporting a failure, copy the concise Nixie warning/error message from the log.
 
