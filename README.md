@@ -29,24 +29,22 @@ The clock is also associated with a companion **WeChat Mini Program (小程序)*
 - Preserves unrelated settings and reserved bytes when writing.
 - Verifies settings with a follow-up query.
 
-## Version 0.2.4 — query only the frame being edited
+## Version 0.3.0 — quieter runtime logging
 
-The 0.2.3 log showed a LED settings query lasting 17.73 seconds and receiving only the LED frame (`0x7F`), while switch (`0x16`) and time (`0x99`) frames were missing. The previous write path unnecessarily required all three response frames before allowing any one setting to be changed.
-
-Version 0.2.4 changes that requirement:
+Version 0.3.0 keeps the per-frame query and readback verification introduced in 0.2.4, while removing routine timing and slider activity messages from the Home Assistant log.
 
 - LED settings writes wait for and verify the LED frame (`0x7F`) only.
 - Switch settings writes wait for and verify the switch frame (`0x16`) only.
 - Timer/time writes wait for and verify the time frame (`0x99`) only.
-- The full diagnostic refresh still requests all three frames.
-- The coordinator merges the freshly read frame into its existing data so unrelated sensors retain their last reported values.
-- Query logs now show required/received frame types and time spent subscribing, sending the query, waiting for notifications and unsubscribing.
+- The full three-frame refresh remains unchanged.
+- Current frame bytes and unrelated/reserved settings are still preserved.
+- Routine successful polls, writes and slider adjustments no longer emit timing or progress logs. Warnings and errors remain for actual communication or recovery problems.
 
-This does **not** disable readback verification. A setting is still written only after the relevant current frame has been received, and the changed bytes are checked against the relevant follow-up response.
+A setting is still written only after the relevant current frame has been received, and the changed bytes are checked against the relevant follow-up response.
 
 ## Tested status
 
-The owner has confirmed that version 0.2.0 works with a NixTime-W Wendy clock. Version 0.2.1 did not trigger LED slider writes; 0.2.2 restored slider operation but was slow. Version 0.2.3 identified a query case where only the LED frame was returned. Version 0.2.4 changes the write path to require only the response frame relevant to the operation; this release has not yet been physically tested.
+The owner has confirmed that version 0.2.0 works with a NixTime-W Wendy clock. Version 0.2.1 did not trigger LED slider writes; 0.2.2 restored slider operation but was slow. Version 0.2.3 identified a query case where only the LED frame was returned. Version 0.3.0 is a logging-only maintenance update on top of the 0.2.4 write behavior; it does not change the BLE protocol or settings transaction sequence.
 
 ## BLE compatibility
 
