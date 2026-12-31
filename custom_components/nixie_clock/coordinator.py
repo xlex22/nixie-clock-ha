@@ -32,6 +32,7 @@ _LED_NUMBER_KEYS = {
     7: "hue_4",
     8: "saturation_4",
     9: "brightness",
+    10: "backlight_mode",
 }
 _LED_DEBOUNCE_SECONDS = 0.65
 
@@ -243,26 +244,30 @@ class NixieCoordinator(DataUpdateCoordinator):
         return result
 
     async def async_queue_led_change(self, index: int, value: int):
-        """Debounce and batch brightness and colour-slider changes."""
-        if (
-            index not in _LED_NUMBER_KEYS
+        """Queue one LED-frame setting for a debounced write."""
+        await self.async_queue_led_changes({index: value})
+
+    async def async_queue_led_changes(self, changes: dict[int, int]):
+        """Debounce and batch multiple LED-frame settings into one write."""
+        if not changes or any(
+            index not in _ALLOWED_WRITE_INDICES[0x7F]
             or not isinstance(value, int)
             or not 0 <= value <= 255
+            for index, value in changes.items()
         ):
             raise ValueError("Invalid LED setting byte or value")
 
-        # Keep the latest value for each slider. Changes to different sliders
-        # inside the debounce window are sent together in one LED frame.
-        self._pending_led_changes[index] = value
+        # Keep the latest value for each setting. Changes from the native
+        # light entities, select and number controls share the same batch.
+        self._pending_led_changes.update(changes)
 
         if self.data:
             self.async_set_updated_data(
                 self._with_pending_led_changes(dict(self.data))
             )
 
-        # Use a cancellable asyncio task rather than a callback timer. This
-        # makes the trailing-edge debounce explicit: only the last slider
-        # event in the quiet period can start the BLE transaction.
+        # Trailing-edge debounce: only the last change in the quiet period
+        # starts the BLE transaction.
         task = self._led_debounce_task
         if task and not task.done():
             task.cancel()
