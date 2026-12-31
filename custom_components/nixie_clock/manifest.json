@@ -1,7 +1,7 @@
 {
   "domain": "nixie_clock",
   "name": "Nixie Clock (FFF0 BLE)",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "documentation": "https://github.com/xlex22/nixie-clock-ha",
   "issue_tracker": "https://github.com/xlex22/nixie-clock-ha/issues",
   "codeowners": ["@xlex22"],
