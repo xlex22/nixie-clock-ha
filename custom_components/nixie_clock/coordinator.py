@@ -4,6 +4,7 @@ from __future__ import annotations
 import asyncio
 import logging
 from datetime import timedelta
+from time import perf_counter
 
 from bleak import BleakClient
 from bleak_retry_connector import BleakClientWithServiceCache, establish_connection
@@ -55,6 +56,7 @@ class NixieCoordinator(DataUpdateCoordinator):
         self._notify_event: asyncio.Event | None = None
         self._pending_led_changes: dict[int, int] = {}
         self._led_debounce_task: asyncio.Task | None = None
+        self._last_led_change_at: float | None = None
 
     @property
     def device_info(self) -> DeviceInfo:
@@ -235,6 +237,7 @@ class NixieCoordinator(DataUpdateCoordinator):
         # Keep the latest value for each slider. Changes to different sliders
         # inside the debounce window are sent together in one LED frame.
         self._pending_led_changes[index] = value
+        self._last_led_change_at = perf_counter()
         _LOGGER.debug(
             "Queued Nixie LED slider update: byte %s=%s; pending bytes: %s",
             index,
@@ -268,6 +271,16 @@ class NixieCoordinator(DataUpdateCoordinator):
         # movements during a write can therefore schedule a separate batch
         # without cancelling the in-flight write.
         self._led_debounce_task = None
+        quiet_period = (
+            perf_counter() - self._last_led_change_at
+            if self._last_led_change_at is not None
+            else 0.0
+        )
+        _LOGGER.info(
+            "Nixie LED debounce expired after %.3f seconds; starting batch",
+            quiet_period,
+        )
+        self._last_led_change_at = None
         await self._flush_led_changes()
 
     async def _flush_led_changes(self):
@@ -310,10 +323,27 @@ class NixieCoordinator(DataUpdateCoordinator):
             raise ValueError("Invalid setting byte or value")
 
         updated_data = None
+        timings = {
+            "lock_wait": 0.0,
+            "connect": 0.0,
+            "initial_query": 0.0,
+            "write": 0.0,
+            "verify_query": 0.0,
+            "disconnect": 0.0,
+        }
+        total_started = perf_counter()
+        lock_started = perf_counter()
         async with self._lock:
-            client = await self._async_connect()
+            timings["lock_wait"] = perf_counter() - lock_started
+            client = None
             try:
+                phase_started = perf_counter()
+                client = await self._async_connect()
+                timings["connect"] = perf_counter() - phase_started
+
+                phase_started = perf_counter()
                 frames = await self._query_frames(client)
+                timings["initial_query"] = perf_counter() - phase_started
                 if any(kind not in frames for kind in (0x7F, 0x16, 0x99)):
                     raise RuntimeError(
                         "Clock did not return all three status frames; no setting was written"
@@ -335,10 +365,14 @@ class NixieCoordinator(DataUpdateCoordinator):
                         [now.second, now.minute, now.hour, now.day, now.month, now.year % 100]
                     )
 
+                phase_started = perf_counter()
                 await client.write_gatt_char(CHAR_UUID, bytes(outgoing), response=True)
+                timings["write"] = perf_counter() - phase_started
 
                 # A GATT acknowledgement alone does not prove that the clock applied the setting.
+                phase_started = perf_counter()
                 reported = await self._query_frames(client)
+                timings["verify_query"] = perf_counter() - phase_started
                 actual = reported.get(frame_type)
                 if actual is None or any(
                     actual[index] != value for index, value in changes.items()
@@ -351,7 +385,25 @@ class NixieCoordinator(DataUpdateCoordinator):
                 updated_data = self._with_pending_led_changes(self._decode(reported))
                 self.last_error = None
             finally:
-                await client.disconnect()
+                if client is not None:
+                    phase_started = perf_counter()
+                    await client.disconnect()
+                    timings["disconnect"] = perf_counter() - phase_started
+
+        timings["total"] = perf_counter() - total_started
+        _LOGGER.info(
+            "Nixie settings transaction timing (frame 0x%02X): lock %.2fs, "
+            "connect %.2fs, initial query %.2fs, write %.2fs, verify query %.2fs, "
+            "disconnect %.2fs, total %.2fs",
+            frame_type,
+            timings["lock_wait"],
+            timings["connect"],
+            timings["initial_query"],
+            timings["write"],
+            timings["verify_query"],
+            timings["disconnect"],
+            timings["total"],
+        )
 
         if updated_data is not None:
             self.async_set_updated_data(updated_data)
