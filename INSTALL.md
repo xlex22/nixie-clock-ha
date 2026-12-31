@@ -1,6 +1,22 @@
 # Installation and test instructions
 
-This guide covers the experimental 0.2.0 build.
+This guide covers the experimental 0.2.0 build and the **NixTime-W Wendy** clock.
+
+## Identifying the clock
+
+The model name supplied from the product box is **NixTime-W Wendy**.
+
+| Front view | Rear / power connection |
+|---|---|
+| ![NixTime-W Wendy front view](docs/images/nixie-clock-front.webp) | ![Rear of the clock with its circuit board and power connection](docs/images/nixie-clock-rear.webp) |
+
+| Internal tube / PCB detail | Additional internal detail |
+|---|---|
+| ![Close-up of tubes and internal PCB](docs/images/nixie-clock-internal-detail.webp) | ![Internal detail through the transparent enclosure](docs/images/nixtime-w-model-detail.webp) |
+
+### WeChat Mini Program
+
+The clock is also associated with a companion **WeChat Mini Program (小程序)** for phone-based control/configuration. This integration communicates directly with the clock over Bluetooth Low Energy (BLE); the WeChat Mini Program does not need to remain open for Home Assistant control. Use the applet entry or QR code supplied with the clock to access the manufacturer's phone interface.
 
 ## Requirements
 
@@ -48,7 +64,7 @@ This guide covers the experimental 0.2.0 build.
 
 Update the repository in Marketplace or HACS and restart Home Assistant. For manual installation, replace the existing `custom_components/nixie_clock` folder with the new version, then restart.
 
-After restart, open the **Nixie Clock** device page. The new editable controls should be grouped with the existing diagnostic entities.
+After restart, open the **Nixie Clock** device page. The editable controls should be grouped with the existing diagnostic entities. You should not need to remove and re-add the config entry.
 
 ## Available controls
 
@@ -68,7 +84,7 @@ After restart, open the **Nixie Clock** device page. The new editable controls s
 - **Timed power-off**, **Timed power-on** and **Alarm** enable switches.
 - **Power-off time**, **Power-on time** and **Alarm time**.
 
-The numeric hue/saturation values and the mode codes follow the Amber protocol definitions. The integration does not assume that the four saturation bytes are firmware-linked; each value is written independently.
+The numeric hue/saturation values and the mode codes follow the Amber protocol definitions. The integration writes each of the four saturation bytes independently.
 
 ## How writes are handled
 
@@ -84,16 +100,19 @@ For every changed setting, the integration:
 
 Changing a timer time also writes the current Home Assistant local date/time into the time frame, matching the reference app's timer-write behavior. The six timer bytes not being edited are preserved.
 
-## First test — proceed one setting at a time
+## First test and normal use
 
-**Important:** LED-frame writing has not yet been validated on this exact clock. An earlier manual LED-frame experiment changed the displayed clock time to 00:00 without changing the LED setting. The new implementation preserves the two LED reserved bytes and checks the reported result, but use caution.
+The owner has tested version 0.2.0 with a NixTime-W Wendy clock. The diagnostic entities populated correctly, time sync worked, and the available switches, selectors, brightness, colour-group and timer controls all worked on the tested unit.
+
+When first installing or testing with another unit/firmware:
 
 1. Keep the clock close to the Home Assistant Bluetooth adapter or proxy.
 2. Confirm **Nixie Protocol handshake** reports `true`.
-3. First test one low-impact switch, such as **Mute** or **Blinking colon**. Change it once and check both the physical display/behavior and the corresponding reported diagnostic sensor.
-4. Test one timer time and confirm the clock reports the new time.
-5. Only after those tests, try **Brightness** or **Backlight mode**.
-6. If the displayed clock time resets, use **Sync time** after stopping further settings tests.
+3. Test one low-impact switch first, such as **Mute** or **Blinking colon**.
+4. Test one timer time.
+5. Then test **Brightness**, **Backlight mode** and the colour groups.
+
+Brightness and colour-group sliders can feel slower than toggles and selections because they use the guarded BLE read/write/readback process. Debouncing and batching are planned as possible optimizations.
 
 The clock's observed RTC notification fields were zero even after querying. Verify time sync on the physical display.
 
