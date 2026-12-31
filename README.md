@@ -23,18 +23,18 @@ The clock is also associated with a companion **WeChat Mini Program (小程序)*
 - Connects through Home Assistant Bluetooth using the BLE retry connector.
 - Queries and decodes the observed LED, switch and time frames.
 - Groups the integration's entities under one **Nixie Clock** device in Home Assistant.
-- Exposes diagnostics for protocol handshake and clock-reported settings.
-- Provides an explicit **Sync time** button.
-- Adds four native Home Assistant HS light entities for the independently coloured LED groups, with shared master brightness.
-- Retains raw-byte number controls for advanced LED adjustments, plus the backlight-mode select, 12/24-hour format, mute, colon blink, remote lock, timer/alarm enable flags, and three timer times.
+- Exposes diagnostics for protocol handshake, clock-reported settings and last successful refresh time.
+- Provides **Refresh status** and **Sync time** buttons.
+- Adds four native Home Assistant HS light entities for the clock digits: Hour first digit, Hour second digit, Minute first digit and Minute second digit.
+- Retains a master **Brightness** number control and the backlight-mode select, 12/24-hour format, mute, colon blink, remote lock, timer/alarm enable flags, and three timer times.
 - Preserves unrelated settings and reserved bytes when writing.
 - Verifies settings with a follow-up query.
 
-## Version 0.3.0 — native lighting and colour groups
+## Version 0.3.1 — digit names, simplified controls and diagnostics
 
-Version 0.3.0 adds four native Home Assistant light entities, one for each independently coloured LED group. Each light exposes HS colour control and the clock's shared master brightness. The four entities share the same physical brightness byte, so changing brightness or turning one group off affects all four groups. Hue and saturation remain independently stored per group.
+The four native HS lights are now named **Hour first digit**, **Hour second digit**, **Minute first digit** and **Minute second digit**. Their existing unique IDs are preserved so Home Assistant can retain the entity registry entries. The eight raw hue/saturation number entities have been removed from the configuration controls; the native lights are now the colour-editing interface. The master **Brightness** number control remains available.
 
-The existing numeric LED controls remain available for direct byte-level adjustments. Native light colour, brightness, and numeric changes use the same debounced LED-frame queue so closely spaced changes are batched together. Routine timing and slider activity logs remain removed.
+Version 0.3.1 also adds a **Refresh status** button for an immediate BLE status query and a diagnostic **Last successful refresh** timestamp. The five-minute automatic refresh, per-frame guarded writes, readback verification, shared-brightness behavior and quiet routine logging remain unchanged.
 
 - LED settings writes wait for and verify the LED frame (`0x7F`) only.
 - Switch settings writes wait for and verify the switch frame (`0x16`) only.
@@ -47,7 +47,7 @@ A setting is still written only after the relevant current frame has been receiv
 
 ## Tested status
 
-The owner confirmed that version 0.2.0 exposed ten populated entities and that time sync, settings, switches, timers, brightness and all four colour-group controls worked. Version 0.2.1 introduced a slider issue; 0.2.2 restored slider operation; 0.2.3/0.2.4 refined handling of partial BLE responses. Version 0.3.0 adds the native light entities on top of that tested write path. The native light entities and their shared-brightness behavior still require physical validation on the clock.
+The owner confirmed that version 0.2.0 exposed ten populated entities and that time sync, settings, switches, timers, brightness and all four colour-group controls worked. The owner has also confirmed that the 0.3.0 native lighting interface works as expected. Version 0.3.1 adds digit-specific names, removes the redundant raw hue/saturation number entities and adds manual refresh diagnostics; those latest changes are committed and await physical validation.
 
 ## BLE compatibility
 
@@ -73,11 +73,11 @@ See [INSTALL.md](INSTALL.md) for step-by-step installation and updates. See [CHA
 | ------- | ---------------- |
 | 0.2.1 | Slider debounce and batched writes |
 | 0.3.0 | Native lighting interface and colour groups |
-| 0.3.1 | Diagnostics and manual refresh |
+| 0.3.1 | Diagnostics and manual refresh (implemented; physical validation pending) |
 | 0.4.0 | Presets, scenes and automation support |
 | 1.0.0 | Testing, documentation and stable release |
 
-The 0.3.0 native lighting work is ready for physical testing on the NixTime-W Wendy clock. Subsequent roadmap items remain planned.
+The 0.3.0 native lighting interface has been physically confirmed. Version 0.3.1 implements digit-specific naming, simplified colour controls, diagnostics and manual refresh. The next planned milestone is 0.4.0: presets, scenes and automation support.
 
 ## Safety and limitations
 
