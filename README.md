@@ -1,8 +1,8 @@
 # Nixie Clock BLE for Home Assistant
 
-Experimental Home Assistant custom integration for compatible BLE NIXIE clocks using service `FFF0` and characteristic `FFF1`.
+An experimental Home Assistant custom integration for compatible BLE NIXIE clocks using service `FFF0` and characteristic `FFF1`.
 
-> **Status: experimental test build 0.1.0.** Not yet validated against the physical clock from Home Assistant. Back up your HA configuration before testing.
+> **Status: experimental test build 0.1.0.** The integration has not yet been validated from Home Assistant against the physical clock. Back up your HA configuration before testing.
 
 ## Features
 
@@ -20,15 +20,19 @@ Protocol reference: [WangZhiYao/Amber](https://github.com/WangZhiYao/Amber).
 
 ## Installation
 
-See [INSTALL.md](INSTALL.md) for manual installation and HACS custom-repository setup.
+- **Home Assistant 2026.11 and newer:** install from the built-in **Settings → Marketplace** using **Add from link** and repository URL `https://github.com/xlex22/nixie-clock-ha`.
+- **Home Assistant 2026.10 and older:** add this as a custom Integration repository in HACS.
+- Manual installation is also documented.
+
+See [INSTALL.md](INSTALL.md) for step-by-step installation, first test, and troubleshooting.
 
 ## First test
 
-Install, restart Home Assistant, add **Nixie Clock (FFF0 BLE)** under **Settings → Devices & services**, inspect diagnostic entities, then press **Sync time** once and verify the physical display. The clock's observed RTC readback fields were zero, so verify time on the display.
+Add **Nixie Clock (FFF0 BLE)** under **Settings → Devices & services** (after installing the files), check **Nixie Protocol handshake**, then press **Nixie Sync time** once and verify the physical display. The clock's observed RTC readback fields were zero, so verify time on the display.
 
 ## Safety and limitations
 
-This integration is experimental. BLE coverage depends on the Home Assistant adapter or Bluetooth proxy. If handshake or sync fails, stop and collect logs rather than repeatedly sending commands. Do not send undocumented LED/switch writes.
+This integration is experimental. BLE coverage depends on the Home Assistant adapter or Bluetooth proxy. If handshake or sync fails, stop and collect logs rather than repeatedly sending commands. Do not send undocumented LED or switch writes.
 
 ## License
 
