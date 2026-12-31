@@ -75,6 +75,8 @@ Each supports hue and saturation through the standard light interface. Brightnes
 
 The eight raw hue/saturation number controls have been removed because the native lights now provide colour editing. The master **Brightness** number (0–255) and **Backlight mode** select remain available.
 
+After restarting Home Assistant, the eight hue/saturation number entities will no longer be created. If their old entity-registry entries remain visible as unavailable, remove those obsolete entries from **Settings → Devices & services → Entities**.
+
 ### Clock functions
 
 - **Hour format** — 24-hour or 12-hour.
