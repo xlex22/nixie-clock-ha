@@ -47,7 +47,7 @@ A setting is still written only after the relevant current frame has been receiv
 
 ## Tested status
 
-The owner has confirmed that version 0.2.0 works with a NixTime-W Wendy clock. Version 0.2.1 did not trigger LED slider writes; 0.2.2 restored slider operation but was slow. Version 0.2.3 identified a query case where only the LED frame was returned. Version 0.3.0 is a logging-only maintenance update on top of the 0.2.4 write behavior; it does not change the BLE protocol or settings transaction sequence.
+The owner confirmed that version 0.2.0 exposed ten populated entities and that time sync, settings, switches, timers, brightness and all four colour-group controls worked. Version 0.2.1 introduced a slider issue; 0.2.2 restored slider operation; 0.2.3/0.2.4 refined handling of partial BLE responses. Version 0.3.0 adds the native light entities on top of that tested write path. The native light entities and their shared-brightness behavior still require physical validation on the clock.
 
 ## BLE compatibility
 
