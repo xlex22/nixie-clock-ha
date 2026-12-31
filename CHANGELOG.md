@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.3
+
+- Add timing logs for BLE lock wait, connection, initial query, GATT write, verification query, disconnect and total transaction duration.
+- Log the duration and completeness of each three-frame status query.
+- Keep the 0.2.2 asyncio trailing-debounce and batched LED write behavior unchanged.
+
 ## 0.2.2
 
 - Replace the callback-based LED slider debounce timer with a cancellable asyncio task.
