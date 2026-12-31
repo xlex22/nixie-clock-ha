@@ -98,6 +98,7 @@ class NixieCoordinator(DataUpdateCoordinator):
 
     async def _query_frames(self, client: BleakClient) -> dict[int, bytes]:
         """Subscribe, request status, and collect LED, switch and time reports."""
+        query_started = perf_counter()
         self.frames = {}
         self._notify_event = asyncio.Event()
         await client.start_notify(CHAR_UUID, self._notification)
@@ -117,7 +118,20 @@ class NixieCoordinator(DataUpdateCoordinator):
                 except asyncio.TimeoutError:
                     break
 
-            return dict(self.frames)
+            received = dict(self.frames)
+            elapsed = perf_counter() - query_started
+            missing = sorted({0x7F, 0x16, 0x99} - set(received))
+            if missing:
+                _LOGGER.warning(
+                    "Nixie status query took %.2fs and returned %s/3 frames; "
+                    "missing frame types: %s",
+                    elapsed,
+                    len(received),
+                    ", ".join(f"0x{kind:02X}" for kind in missing),
+                )
+            else:
+                _LOGGER.info("Nixie status query received all 3 frames in %.2fs", elapsed)
+            return received
         finally:
             await client.stop_notify(CHAR_UUID)
 
@@ -333,77 +347,79 @@ class NixieCoordinator(DataUpdateCoordinator):
         }
         total_started = perf_counter()
         lock_started = perf_counter()
-        async with self._lock:
-            timings["lock_wait"] = perf_counter() - lock_started
-            client = None
-            try:
-                phase_started = perf_counter()
-                client = await self._async_connect()
-                timings["connect"] = perf_counter() - phase_started
 
-                phase_started = perf_counter()
-                frames = await self._query_frames(client)
-                timings["initial_query"] = perf_counter() - phase_started
-                if any(kind not in frames for kind in (0x7F, 0x16, 0x99)):
-                    raise RuntimeError(
-                        "Clock did not return all three status frames; no setting was written"
-                    )
-
-                current = frames.get(frame_type)
-                if current is None:
-                    raise RuntimeError("The required settings frame was not received")
-
-                outgoing = bytearray(current)
-                for index, value in changes.items():
-                    outgoing[index] = value
-
-                # Amber's timer frame includes current date/time as well as
-                # timer values. Keep HA time current whenever a timer is edited.
-                if frame_type == 0x99:
-                    now = dt_util.now()
-                    outgoing[1:7] = bytes(
-                        [now.second, now.minute, now.hour, now.day, now.month, now.year % 100]
-                    )
-
-                phase_started = perf_counter()
-                await client.write_gatt_char(CHAR_UUID, bytes(outgoing), response=True)
-                timings["write"] = perf_counter() - phase_started
-
-                # A GATT acknowledgement alone does not prove that the clock applied the setting.
-                phase_started = perf_counter()
-                reported = await self._query_frames(client)
-                timings["verify_query"] = perf_counter() - phase_started
-                actual = reported.get(frame_type)
-                if actual is None or any(
-                    actual[index] != value for index, value in changes.items()
-                ):
-                    raise RuntimeError(
-                        "The clock accepted the BLE write request but did not report "
-                        "the requested setting on the follow-up query"
-                    )
-
-                updated_data = self._with_pending_led_changes(self._decode(reported))
-                self.last_error = None
-            finally:
-                if client is not None:
+        try:
+            async with self._lock:
+                timings["lock_wait"] = perf_counter() - lock_started
+                client = None
+                try:
                     phase_started = perf_counter()
-                    await client.disconnect()
-                    timings["disconnect"] = perf_counter() - phase_started
+                    client = await self._async_connect()
+                    timings["connect"] = perf_counter() - phase_started
 
-        timings["total"] = perf_counter() - total_started
-        _LOGGER.info(
-            "Nixie settings transaction timing (frame 0x%02X): lock %.2fs, "
-            "connect %.2fs, initial query %.2fs, write %.2fs, verify query %.2fs, "
-            "disconnect %.2fs, total %.2fs",
-            frame_type,
-            timings["lock_wait"],
-            timings["connect"],
-            timings["initial_query"],
-            timings["write"],
-            timings["verify_query"],
-            timings["disconnect"],
-            timings["total"],
-        )
+                    phase_started = perf_counter()
+                    frames = await self._query_frames(client)
+                    timings["initial_query"] = perf_counter() - phase_started
+                    if any(kind not in frames for kind in (0x7F, 0x16, 0x99)):
+                        raise RuntimeError(
+                            "Clock did not return all three status frames; no setting was written"
+                        )
+
+                    current = frames.get(frame_type)
+                    if current is None:
+                        raise RuntimeError("The required settings frame was not received")
+
+                    outgoing = bytearray(current)
+                    for index, value in changes.items():
+                        outgoing[index] = value
+
+                    # Amber's timer frame includes current date/time as well as
+                    # timer values. Keep HA time current whenever a timer is edited.
+                    if frame_type == 0x99:
+                        now = dt_util.now()
+                        outgoing[1:7] = bytes(
+                            [now.second, now.minute, now.hour, now.day, now.month, now.year % 100]
+                        )
+
+                    phase_started = perf_counter()
+                    await client.write_gatt_char(CHAR_UUID, bytes(outgoing), response=True)
+                    timings["write"] = perf_counter() - phase_started
+
+                    # A GATT acknowledgement alone does not prove that the clock applied the setting.
+                    phase_started = perf_counter()
+                    reported = await self._query_frames(client)
+                    timings["verify_query"] = perf_counter() - phase_started
+                    actual = reported.get(frame_type)
+                    if actual is None or any(
+                        actual[index] != value for index, value in changes.items()
+                    ):
+                        raise RuntimeError(
+                            "The clock accepted the BLE write request but did not report "
+                            "the requested setting on the follow-up query"
+                        )
+
+                    updated_data = self._with_pending_led_changes(self._decode(reported))
+                    self.last_error = None
+                finally:
+                    if client is not None:
+                        phase_started = perf_counter()
+                        await client.disconnect()
+                        timings["disconnect"] = perf_counter() - phase_started
+        finally:
+            timings["total"] = perf_counter() - total_started
+            _LOGGER.info(
+                "Nixie settings transaction timing (frame 0x%02X): lock %.2fs, "
+                "connect %.2fs, initial query %.2fs, write %.2fs, verify query %.2fs, "
+                "disconnect %.2fs, total %.2fs",
+                frame_type,
+                timings["lock_wait"],
+                timings["connect"],
+                timings["initial_query"],
+                timings["write"],
+                timings["verify_query"],
+                timings["disconnect"],
+                timings["total"],
+            )
 
         if updated_data is not None:
             self.async_set_updated_data(updated_data)
