@@ -26,15 +26,19 @@ The clock is also associated with a companion **WeChat Mini Program (小程序)*
 - Exposes diagnostics for protocol handshake, clock-reported settings and last successful refresh time.
 - Provides **Refresh status** and **Sync time** buttons.
 - Adds four native Home Assistant HS light entities for the clock digits: Hour first digit, Hour second digit, Minute first digit and Minute second digit.
-- Retains a master **Brightness** number control and the backlight-mode select, 12/24-hour format, mute, colon blink, remote lock, timer/alarm enable flags, and three timer times.
+- Provides built-in **Lighting preset** choices, while retaining independent native digit lights, master brightness and backlight mode.
+- Supports native Home Assistant scenes and automations through standard light and select actions.
+- Retains 12/24-hour format, mute, colon blink, remote lock, timer/alarm enable flags, and three timer times.
 - Preserves unrelated settings and reserved bytes when writing.
 - Verifies settings with a follow-up query.
 
-## Version 0.3.1 — digit names, simplified controls and diagnostics
+## Version 0.4.0 — presets, scenes and automations
 
-The four native HS lights are now named **Hour first digit**, **Hour second digit**, **Minute first digit** and **Minute second digit**. Their existing unique IDs are preserved so Home Assistant can retain the entity registry entries. The eight raw hue/saturation number entities have been removed from the configuration controls; the native lights are now the colour-editing interface. The master **Brightness** number control remains available.
+Version 0.4.0 adds a **Lighting preset** select with five built-in palettes: Warm white, Amber, Ice blue, Ocean gradient and Rainbow. Selecting a preset updates the hue and saturation bytes for all four digits in one debounced LED-frame write. It deliberately preserves the current master brightness and backlight animation mode.
 
-Version 0.3.1 also adds a **Refresh status** button for an immediate BLE status query and a diagnostic **Last successful refresh** timestamp. The five-minute automatic refresh, per-frame guarded writes, readback verification, shared-brightness behavior and quiet routine logging remain unchanged.
+The four digit lights remain native Home Assistant light entities. They can be added directly to Home Assistant scenes, controlled with the standard `light.turn_on` action, and used in automations. The Lighting preset select can also be called from automations using `select.select_option`. No custom scene or automation engine is introduced; Home Assistant's native capabilities handle those workflows.
+
+Version 0.3.1's digit names, simplified controls, manual refresh button and last-refresh diagnostic remain unchanged. The five-minute polling, guarded BLE writes, readback verification, shared-brightness behavior and quiet routine logging are retained.
 
 - LED settings writes wait for and verify the LED frame (`0x7F`) only.
 - Switch settings writes wait for and verify the switch frame (`0x16`) only.
@@ -47,7 +51,7 @@ A setting is still written only after the relevant current frame has been receiv
 
 ## Tested status
 
-The owner confirmed that version 0.2.0 exposed ten populated entities and that time sync, settings, switches, timers, brightness and all four colour-group controls worked. The owner has also confirmed that the 0.3.0 native lighting interface works as expected. Version 0.3.1 adds digit-specific names, removes the redundant raw hue/saturation number entities and adds manual refresh diagnostics; those latest changes are committed and await physical validation.
+The owner has physically confirmed that the 0.3.0 native lighting interface and all 0.3.1 changes work as expected. Version 0.4.0 adds built-in colour presets and documents use of the native lights and preset select with Home Assistant scenes and automations. The new preset options and automation examples now need physical validation.
 
 ## BLE compatibility
 
@@ -74,10 +78,10 @@ See [INSTALL.md](INSTALL.md) for step-by-step installation and updates. See [CHA
 | 0.2.1 | Slider debounce and batched writes |
 | 0.3.0 | Native lighting interface and colour groups |
 | 0.3.1 | Diagnostics and manual refresh (implemented; physical validation pending) |
-| 0.4.0 | Presets, scenes and automation support |
+| 0.4.0 | Presets, scenes and automation support (implemented; physical validation pending) |
 | 1.0.0 | Testing, documentation and stable release |
 
-The 0.3.0 native lighting interface has been physically confirmed. Version 0.3.1 implements digit-specific naming, simplified colour controls, diagnostics and manual refresh. The next planned milestone is 0.4.0: presets, scenes and automation support.
+The 0.3.0 and 0.3.1 changes have been physically confirmed. Version 0.4.0 implements built-in presets and Home Assistant scene/automation guidance. The next planned milestone is 1.0.0: testing, documentation and stable release.
 
 ## Safety and limitations
 
