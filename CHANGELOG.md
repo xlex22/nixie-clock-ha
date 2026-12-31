@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.4.1
+
+- Add an Off lighting preset that sets the shared master brightness byte to `0` without changing the stored digit colours.
+- Make each colour preset set shared master brightness to `1` while updating all four hue/saturation pairs in one debounced LED-frame batch.
+- Preserve the existing backlight animation mode when applying Off or a colour preset.
+- Add a local Nixie-tube integration icon under `custom_components/nixie_clock/brand/` for Home Assistant 2026.3 and newer.
+
+
 ## 0.4.0
 
 - Add a Lighting preset select with Warm white, Amber, Ice blue, Ocean gradient and Rainbow palettes.
