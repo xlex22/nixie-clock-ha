@@ -1,6 +1,6 @@
 # Installation and test instructions
 
-This guide covers the experimental 0.1.0 build.
+This guide covers the experimental 0.1.1 build.
 
 ## Requirements
 
@@ -10,17 +10,16 @@ This guide covers the experimental 0.1.0 build.
 
 ## Option A — Home Assistant Marketplace (Home Assistant 2026.11 and newer)
 
-Home Assistant 2026.11 introduced the built-in Marketplace, which replaces HACS. It uses the same repository format and `hacs.json` metadata.
-
 1. Open **Settings → Marketplace**.
 2. Select **Add from link** in the upper-right corner.
 3. Enter `https://github.com/xlex22/nixie-clock-ha` under **GitHub link**.
-4. Select **Add**. If prompted to choose a type, select **Integration**.
+4. Select **Add**. Choose **Integration** if prompted.
 5. Open the repository entry in Marketplace and select **Install**.
-6. Open **Settings → Devices & services → Add integration**.
-7. Search for **Nixie Clock (FFF0 BLE)** and add the discovered clock. If discovery is unavailable, use the manual Bluetooth address step if offered.
+6. Restart Home Assistant if requested.
+7. Open **Settings → Devices & services → Add integration**.
+8. Search for **Nixie Clock (FFF0 BLE)**.
 
-Marketplace requires a public GitHub repository with `hacs.json` and the standard `custom_components/<domain>/` folder structure. See the [official Marketplace instructions](https://www.home-assistant.io/integrations/marketplace/#custom-repositories).
+Home Assistant's built-in Marketplace is documented [here](https://www.home-assistant.io/integrations/marketplace/#custom-repositories).
 
 ## Option B — HACS (Home Assistant 2026.10 and older)
 
@@ -31,7 +30,7 @@ Marketplace requires a public GitHub repository with `hacs.json` and the standar
 5. Find **Nixie Clock BLE** in HACS and download it.
 6. Restart Home Assistant.
 7. Open **Settings → Devices & services → Add integration**.
-8. Search for **Nixie Clock (FFF0 BLE)** and add the discovered clock.
+8. Search for **Nixie Clock (FFF0 BLE)**.
 
 ## Option C — Manual installation
 
@@ -46,6 +45,12 @@ Marketplace requires a public GitHub repository with `hacs.json` and the standar
 
 5. Restart Home Assistant.
 6. Add **Nixie Clock (FFF0 BLE)** under **Settings → Devices & services**.
+
+## Updating from 0.1.0 to 0.1.1
+
+Update the repository in Marketplace or HACS and restart Home Assistant. For manual installation, replace the existing `custom_components/nixie_clock` folder with the new version, then restart.
+
+Version 0.1.1 changes BLE connection establishment to use `bleak_retry_connector.establish_connection()`, which retries transient connection failures and avoids Home Assistant's warning about direct `BleakClient.connect()` use. It also declares the `bluetooth_adapters` dependency.
 
 ## First test
 
