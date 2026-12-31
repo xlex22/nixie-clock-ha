@@ -48,9 +48,9 @@ class NixieNumber(CoordinatorEntity, NumberEntity):
 
     @property
     def native_value(self):
-        """Return the last value reported by the clock."""
+        """Return the latest reported or queued slider value."""
         return self.coordinator.data.get(self.key) if self.coordinator.data else None
 
     async def async_set_native_value(self, value: float) -> None:
-        """Write and read back the changed LED byte."""
-        await self.coordinator.async_set_led_byte(self.index, int(value))
+        """Queue this change for a debounced, combined LED-frame write."""
+        await self.coordinator.async_queue_led_change(self.index, int(value))
