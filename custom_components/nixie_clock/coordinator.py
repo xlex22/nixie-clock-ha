@@ -188,8 +188,9 @@ class NixieCoordinator(DataUpdateCoordinator):
                 raise UpdateFailed(f"BLE communication failed: {err}") from err
 
             self.last_error = None
-            self.last_refresh = dt_util.utcnow()
             data = self._decode(frames)
+            if data["handshake_complete"]:
+                self.last_refresh = dt_util.utcnow()
             data["last_refresh"] = self.last_refresh
             return self._with_pending_led_changes(data)
 
