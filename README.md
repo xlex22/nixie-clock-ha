@@ -29,27 +29,23 @@ The clock is also associated with a companion **WeChat Mini Program (小程序)*
 - Preserves unrelated settings and reserved bytes when writing.
 - Verifies settings with a follow-up query.
 
-## Version 0.2.2 — slider debounce fix
+## Version 0.2.3 — slider performance diagnostics
 
-Version 0.2.1's LED slider scheduling did not trigger a write reliably on the first physical test. In 0.2.2, the debounce scheduler has been replaced with a cancellable asyncio task:
+Version 0.2.2 restored slider writes using an asyncio debounce task. The first physical test confirmed that brightness and colour changes are applied, but the apparent delay was around 15 seconds.
 
-- Every slider movement updates the optimistic Home Assistant value and resets a 650 ms quiet-period timer.
-- When the timer expires, all queued brightness and colour-group changes are combined into one LED-frame write.
-- Changes arriving during an in-flight batch are kept for a subsequent batch rather than cancelling the active BLE operation.
-- The existing query → write → query/readback verification remains in place.
-- An informational log entry is emitted when a batch starts, and failures include a traceback to help diagnose the problem.
+Version 0.2.3 keeps the 650 ms trailing debounce and existing write/readback safeguards. It adds timing logs for:
+- Time waiting for the BLE-operation lock.
+- Bluetooth connection establishment.
+- Initial status query.
+- GATT write.
+- Follow-up verification query.
+- Disconnect and total transaction duration.
 
-The new scheduler has not yet been confirmed on the physical clock. See the 0.2.2 test steps in [INSTALL.md](INSTALL.md).
+Each status query also logs how long it took to receive the three clock response frames. Incomplete responses are logged with the missing frame types. This release is intended to identify the actual source of the delay before reducing safeguards or changing the connection strategy.
 
 ## Tested status
 
-The owner has tested version 0.2.0 with a NixTime-W Wendy clock:
-
-- Diagnostic entities populated with settings matching the physical clock.
-- Time synchronization worked.
-- Switches, selectors, brightness, colour groups and timer controls worked.
-
-Version 0.2.1 did not trigger LED slider writes in the first physical test. Version 0.2.2 replaces its timer scheduling mechanism and adds logging to make the next test diagnosable. Discrete switches and selections remain on their previously working immediate-write path.
+The owner has confirmed that version 0.2.0 works with a NixTime-W Wendy clock. Version 0.2.1 did not trigger LED slider writes; 0.2.2 restored slider operation but introduced a reported delay of roughly 15 seconds. Version 0.2.3 adds timing diagnostics and has not yet been physically tested.
 
 ## BLE compatibility
 
