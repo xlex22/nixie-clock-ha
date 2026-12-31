@@ -2,10 +2,13 @@
 
 ## 0.3.0
 
+- Add four native Home Assistant HS light entities, one for each independently coloured LED group.
+- Expose the clock's shared master brightness through each group light; document that brightness and off state are shared across the four groups.
+- Route native light colour/brightness changes, numeric slider updates and the backlight-mode select through one debounced LED-frame batch.
+- Keep raw-byte number controls available for advanced adjustments.
 - Remove routine BLE query and settings-write timing logs.
 - Remove per-slider debug/info messages so ordinary adjustments do not fill Home Assistant logs.
 - Retain concise warnings and errors for notification shutdown, failed writes and failed recovery refreshes.
-- Keep the 0.2.4 per-frame query, write verification, debounce and batching behavior unchanged.
 
 
 ## 0.2.4
