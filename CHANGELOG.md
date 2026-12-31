@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.2.4
+
+- LED setting writes now require only the LED response frame (`0x7F`), not all three status frames.
+- Switch setting writes require only the switch response frame (`0x16`).
+- Timer/time writes require only the time response frame (`0x99`).
+- Follow-up verification waits only for the frame being edited.
+- Merge a partial fresh frame into existing coordinator data, retaining unrelated entity states.
+- Add per-phase query timing for notification subscription, query write, response wait and notification shutdown.
+- Keep the full three-frame query for normal diagnostics refresh.
+
 ## 0.2.3
 
 - Add timing logs for BLE lock wait, connection, initial query, GATT write, verification query, disconnect and total transaction duration.
