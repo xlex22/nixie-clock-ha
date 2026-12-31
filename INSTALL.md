@@ -87,7 +87,7 @@ Version 0.3.0 adds four native Home Assistant HS lights for the clock's four col
 
 The release also retains the quieter logging introduced during housekeeping: routine BLE timing and slider progress messages are removed.
 
-Version 0.2.4 now waits only for the response relevant to the operation:
+The per-frame query path retained from 0.2.4 waits only for the response relevant to each operation:
 
 - LED controls read and verify `0x7F`.
 - Switches read and verify `0x16`.
@@ -100,7 +100,7 @@ Routine query timing, transaction timing and slider progress messages have been 
 
 ## First test after updating
 
-Version 0.2.0's controls were confirmed working on the owner's NixTime-W Wendy clock. Version 0.3.0 does not change BLE behavior; it keeps the per-frame query and verification path from 0.2.4.
+The existing numeric LED controls and settings writes were confirmed working on the owner's NixTime-W Wendy clock before the native light entities were added. The new 0.3.0 light entities use the same guarded read/modify/write/readback path, but their Home Assistant colour conversion and shared-brightness behavior have not yet been physically validated.
 
 1. Keep the clock close to the Home Assistant Bluetooth adapter or proxy.
 2. Confirm **Nixie Protocol handshake** reports `true`.
