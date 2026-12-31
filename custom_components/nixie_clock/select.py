@@ -46,7 +46,7 @@ class NixieModeSelect(CoordinatorEntity, SelectEntity):
         return next((name for name, code in BACKLIGHT_MODES.items() if code == value), None)
 
     async def async_select_option(self, option: str) -> None:
-        """Write the selected mode and verify it by querying again."""
+        """Queue the selected mode with other pending LED-frame changes."""
         await self.coordinator.async_queue_led_change(10, BACKLIGHT_MODES[option])
 
 
