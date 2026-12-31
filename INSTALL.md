@@ -1,6 +1,6 @@
 # Installation and test instructions
 
-This guide covers version **0.3.0** and the **NixTime-W Wendy** clock.
+This guide covers version **0.3.1** and the **NixTime-W Wendy** clock.
 
 ## Identifying the clock
 
@@ -56,7 +56,7 @@ The clock is also associated with a companion **WeChat Mini Program (小程序)*
 4. Confirm the final path is `/config/custom_components/nixie_clock/manifest.json`.
 5. Restart Home Assistant and open **Settings → Devices & services → Add integration**.
 
-## Updating to 0.3.0
+## Updating to 0.3.1
 
 Update the repository in Marketplace or HACS and restart Home Assistant. For manual installation, replace the existing `custom_components/nixie_clock` folder with the new version, then restart. Keep the existing config entry; do not remove and re-add the integration.
 
@@ -64,14 +64,16 @@ Update the repository in Marketplace or HACS and restart Home Assistant. For man
 
 ### Native lighting
 
-Four native Home Assistant light entities are provided: **Colour group 1–4**. Each supports hue, saturation and brightness through the standard light interface. Hue and saturation are independent per group; brightness is one shared master value on the clock, so adjusting brightness or turning off one group affects all four groups.
+Four native Home Assistant light entities represent the four clock digits:
 
-The original numeric entities remain available as advanced raw-byte controls:
+- **Hour first digit**
+- **Hour second digit**
+- **Minute first digit**
+- **Minute second digit**
 
-- **Brightness** — 0–255.
-- **Group 1–4 hue** — 0–255 for each group.
-- **Group 1–4 saturation** — 0–255 for each group.
-- **Backlight mode** — Spectrum, Breath, Static, Marquee or Rainbow.
+Each supports hue and saturation through the standard light interface. Brightness is one shared master value on the clock, so adjusting brightness or turning off one digit affects all four digits.
+
+The eight raw hue/saturation number controls have been removed because the native lights now provide colour editing. The master **Brightness** number (0–255) and **Backlight mode** select remain available.
 
 ### Clock functions
 
@@ -81,9 +83,11 @@ The original numeric entities remain available as advanced raw-byte controls:
 - **Power-off time**, **Power-on time** and **Alarm time**.
 - **Sync time** button.
 
-## What's changed in 0.3.0
+## What's changed in 0.3.1
 
-Version 0.3.0 adds four native Home Assistant HS lights for the clock's four colour groups. Hue and saturation are independent per group, while brightness is shared by the device. Native light changes use the existing 650 ms debounced LED queue and the established read-before-write and readback-verification process.
+The four native Home Assistant HS lights now use digit-specific names: Hour first digit, Hour second digit, Minute first digit and Minute second digit. Their unique IDs remain stable. The eight redundant raw hue/saturation number entities have been removed; the master brightness number and backlight-mode select remain.
+
+A **Refresh status** button now requests an immediate full BLE status refresh. The diagnostic **Last successful refresh** sensor reports the timestamp of the most recent successful full status query.
 
 The release also retains the quieter logging introduced during housekeeping: routine BLE timing and slider progress messages are removed.
 
@@ -100,23 +104,24 @@ Routine query timing, transaction timing and slider progress messages have been 
 
 ## First test after updating
 
-The existing numeric LED controls and settings writes were confirmed working on the owner's NixTime-W Wendy clock before the native light entities were added. The new 0.3.0 light entities use the same guarded read/modify/write/readback path, but their Home Assistant colour conversion and shared-brightness behavior have not yet been physically validated.
+The owner has confirmed that the 0.3.0 native lighting interface works as expected. Version 0.3.1's digit-specific names, removal of hue/saturation number entities, manual refresh button and last-refresh sensor require validation after updating.
 
 1. Keep the clock close to the Home Assistant Bluetooth adapter or proxy.
 2. Confirm **Nixie Protocol handshake** reports `true`.
-3. Open each **Colour group 1–4** light and confirm its reported hue/saturation values.
-4. Change the colour of one group and confirm the other three groups retain their colours.
-5. Adjust brightness from one group and confirm that the shared master brightness changes for all four lights.
-6. Turn one group off and confirm that the clock's shared backlight turns off for all groups; turn it back on and confirm all groups illuminate.
-7. Confirm that the existing raw-byte number controls and backlight-mode select still work.
-8. Test a switch and a timer to confirm those operations still work.
-9. Check **Settings → System → Logs** only if a control fails or the handshake is incomplete.
+3. Confirm the four lights are named **Hour first digit**, **Hour second digit**, **Minute first digit** and **Minute second digit**.
+4. Change one digit's colour and confirm the other three digits retain their colours.
+5. Adjust brightness from one digit and confirm that the shared master brightness changes for all four lights.
+6. Turn one digit off and confirm that the clock's shared backlight turns off for all digits; turn it back on and confirm all digits illuminate.
+7. Confirm the Group 1–4 hue/saturation number entities are no longer loaded, while **Brightness** and **Backlight mode** remain.
+8. Press **Refresh status** and confirm the **Last successful refresh** timestamp updates.
+9. Test a switch, a timer and time synchronization.
+10. Check **Settings → System → Logs** only if a control fails or the handshake is incomplete.
 
 Routine successful operations no longer produce query, transaction or slider progress messages. When reporting a failure, copy the concise Nixie warning/error message from the log.
 
 ## Troubleshooting
 
-- **Controls missing:** confirm the installed version is 0.3.0 and restart Home Assistant after the update.
+- **Controls missing:** confirm the installed version is 0.3.1 and restart Home Assistant after the update.
 - **LED control fails:** stop adjusting sliders and copy the Nixie error message from the Home Assistant log.
 - **A write is not confirmed:** the integration checks the relevant frame after writing. Do not repeatedly retry the same setting.
 - **Clock not discovered:** make sure it is powered on and nearby. A Bluetooth proxy may be needed if it is out of range.
