@@ -7,14 +7,14 @@ from .const import DOMAIN
 
 
 SENSORS = {
-    "brightness": ("Brightness", None, None),
-    "backlight_mode": ("Backlight mode", None, "mdi:lightbulb"),
-    "mute": ("Mute", None, "mdi:volume-off"),
-    "colon_blink": ("Colon blink", None, "mdi:clock-digital"),
-    "remote_lock": ("Remote lock", None, "mdi:lock"),
-    "power_off_timer_enabled": ("Power-off timer", None, "mdi:timer"),
-    "power_on_timer_enabled": ("Power-on timer", None, "mdi:timer"),
-    "alarm_enabled": ("Alarm enabled", None, "mdi:alarm"),
+    "brightness": ("Brightness reported", None, None),
+    "backlight_mode": ("Backlight mode reported", None, "mdi:lightbulb"),
+    "mute": ("Mute reported", None, "mdi:volume-off"),
+    "colon_blink": ("Colon blink reported", None, "mdi:clock-digital"),
+    "remote_lock": ("Remote lock reported", None, "mdi:lock"),
+    "power_off_timer_enabled": ("Power-off timer reported", None, "mdi:timer"),
+    "power_on_timer_enabled": ("Power-on timer reported", None, "mdi:timer"),
+    "alarm_enabled": ("Alarm enabled reported", None, "mdi:alarm"),
     "handshake_complete": ("Protocol handshake", None, "mdi:bluetooth-connect"),
 }
 
@@ -23,10 +23,8 @@ async def async_setup_entry(hass, entry, async_add_entities):
     """Set up diagnostic sensors."""
     coordinator = hass.data[DOMAIN][entry.entry_id]
     async_add_entities(
-        [
-            NixieSensor(coordinator, entry, key, *metadata)
-            for key, metadata in SENSORS.items()
-        ]
+        NixieSensor(coordinator, entry, key, *metadata)
+        for key, metadata in SENSORS.items()
     )
 
 
@@ -41,6 +39,7 @@ class NixieSensor(CoordinatorEntity, SensorEntity):
         self._attr_name = f"Nixie {name}"
         self._attr_unique_id = f"{entry.entry_id}_{key}"
         self._attr_native_unit_of_measurement = unit
+        self._attr_device_info = coordinator.device_info
         if icon:
             self._attr_icon = icon
 
