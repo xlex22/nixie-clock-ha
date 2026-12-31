@@ -25,13 +25,16 @@ The clock is also associated with a companion **WeChat Mini Program (小程序)*
 - Groups the integration's entities under one **Nixie Clock** device in Home Assistant.
 - Exposes diagnostics for protocol handshake and clock-reported settings.
 - Provides an explicit **Sync time** button.
-- Adds editable controls for LED brightness, four colour groups (hue and saturation), backlight mode, 12/24-hour format, mute, colon blink, remote lock, timer/alarm enable flags, and three timer times.
+- Adds four native Home Assistant HS light entities for the independently coloured LED groups, with shared master brightness.
+- Retains raw-byte number controls for advanced LED adjustments, plus the backlight-mode select, 12/24-hour format, mute, colon blink, remote lock, timer/alarm enable flags, and three timer times.
 - Preserves unrelated settings and reserved bytes when writing.
 - Verifies settings with a follow-up query.
 
-## Version 0.3.0 — quieter runtime logging
+## Version 0.3.0 — native lighting and colour groups
 
-Version 0.3.0 keeps the per-frame query and readback verification introduced in 0.2.4, while removing routine timing and slider activity messages from the Home Assistant log.
+Version 0.3.0 adds four native Home Assistant light entities, one for each independently coloured LED group. Each light exposes HS colour control and the clock's shared master brightness. The four entities share the same physical brightness byte, so changing brightness or turning one group off affects all four groups. Hue and saturation remain independently stored per group.
+
+The existing numeric LED controls remain available for direct byte-level adjustments. Native light colour, brightness, and numeric changes use the same debounced LED-frame queue so closely spaced changes are batched together. Routine timing and slider activity logs remain removed.
 
 - LED settings writes wait for and verify the LED frame (`0x7F`) only.
 - Switch settings writes wait for and verify the switch frame (`0x16`) only.
@@ -74,7 +77,7 @@ See [INSTALL.md](INSTALL.md) for step-by-step installation and updates. See [CHA
 | 0.4.0 | Presets, scenes and automation support |
 | 1.0.0 | Testing, documentation and stable release |
 
-The 0.3.0 log cleanup is maintenance work, not a replacement for the planned native lighting interface and colour-group controls. Version 0.3.0 remains in development against this roadmap until that main improvement is implemented and tested on the physical clock.
+The 0.3.0 native lighting work is ready for physical testing on the NixTime-W Wendy clock. Subsequent roadmap items remain planned.
 
 ## Safety and limitations
 
