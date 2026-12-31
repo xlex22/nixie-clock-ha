@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.3.1
+
+- Rename the four native light entities to Hour first digit, Hour second digit, Minute first digit and Minute second digit.
+- Preserve the existing light unique IDs so entity registry entries remain stable.
+- Remove the eight raw hue/saturation number entities; retain the shared Brightness number control.
+- Add a manual Refresh status button that requests a coordinator refresh.
+- Add a diagnostic Last successful refresh timestamp sensor.
+- Keep the existing five-minute automatic refresh, guarded BLE writes, verification and shared brightness behavior.
+
+
 ## 0.3.0
 
 - Add four native Home Assistant HS light entities, one for each independently coloured LED group.
