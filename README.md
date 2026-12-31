@@ -29,13 +29,17 @@ The clock is also associated with a companion **WeChat Mini Program (小程序)*
 - Preserves unrelated settings and reserved bytes when writing.
 - Verifies settings with a follow-up query.
 
-## Version 0.2.1 — smoother slider updates
+## Version 0.2.2 — slider debounce fix
 
-Brightness and the four hue/saturation groups now use a **650 ms trailing debounce**. Slider movements are queued locally; each new adjustment resets the timer. When the user pauses, all pending LED changes are combined into one 14-byte LED frame and sent in one guarded BLE transaction (query → write → query/readback).
+Version 0.2.1's LED slider scheduling did not trigger a write reliably on the first physical test. In 0.2.2, the debounce scheduler has been replaced with a cancellable asyncio task:
 
-The slider values update optimistically in Home Assistant while the write is pending. If the clock does not confirm the requested values, the integration logs the failure and refreshes the reported settings from the device.
+- Every slider movement updates the optimistic Home Assistant value and resets a 650 ms quiet-period timer.
+- When the timer expires, all queued brightness and colour-group changes are combined into one LED-frame write.
+- Changes arriving during an in-flight batch are kept for a subsequent batch rather than cancelling the active BLE operation.
+- The existing query → write → query/readback verification remains in place.
+- An informational log entry is emitted when a batch starts, and failures include a traceback to help diagnose the problem.
 
-Discrete controls such as switches and mode selections remain immediate. Timer writes and time synchronisation are unchanged.
+The new scheduler has not yet been confirmed on the physical clock. See the 0.2.2 test steps in [INSTALL.md](INSTALL.md).
 
 ## Tested status
 
@@ -45,7 +49,7 @@ The owner has tested version 0.2.0 with a NixTime-W Wendy clock:
 - Time synchronization worked.
 - Switches, selectors, brightness, colour groups and timer controls worked.
 
-Version 0.2.1 adds slider debouncing and batching. It has not yet been confirmed on the physical clock. The purpose is to reduce repeated BLE transactions during slider movement; a single final slider change still uses the safe query/write/readback process.
+Version 0.2.1 did not trigger LED slider writes in the first physical test. Version 0.2.2 replaces its timer scheduling mechanism and adds logging to make the next test diagnosable. Discrete switches and selections remain on their previously working immediate-write path.
 
 ## BLE compatibility
 
