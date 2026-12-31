@@ -9,6 +9,7 @@ from bleak import BleakClient
 from bleak_retry_connector import BleakClientWithServiceCache, establish_connection
 from homeassistant.components import bluetooth
 from homeassistant.helpers.device_registry import DeviceInfo
+from homeassistant.helpers.event import async_call_later
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util import dt as dt_util
 
@@ -22,6 +23,18 @@ _ALLOWED_WRITE_INDICES = {
     0x16: {1, 2, 3, 5, 6, 7, 8},
     0x99: set(range(7, 13)),
 }
+_LED_NUMBER_KEYS = {
+    1: "hue_1",
+    2: "saturation_1",
+    3: "hue_2",
+    4: "saturation_2",
+    5: "hue_3",
+    6: "saturation_3",
+    7: "hue_4",
+    8: "saturation_4",
+    9: "brightness",
+}
+_LED_DEBOUNCE_SECONDS = 0.65
 
 
 class NixieCoordinator(DataUpdateCoordinator):
@@ -41,6 +54,8 @@ class NixieCoordinator(DataUpdateCoordinator):
         self.last_sync = None
         self._lock = asyncio.Lock()
         self._notify_event: asyncio.Event | None = None
+        self._pending_led_changes: dict[int, int] = {}
+        self._led_flush_unsub = None
 
     @property
     def device_info(self) -> DeviceInfo:
@@ -48,7 +63,7 @@ class NixieCoordinator(DataUpdateCoordinator):
         return DeviceInfo(
             identifiers={(DOMAIN, self.address)},
             name="Nixie Clock",
-            model="FFF0 BLE clock",
+            model="NixTime-W Wendy",
         )
 
     async def async_setup(self):
@@ -56,7 +71,12 @@ class NixieCoordinator(DataUpdateCoordinator):
         await self.async_config_entry_first_refresh()
 
     async def async_shutdown(self):
-        """No persistent BLE connection is held between operations."""
+        """Flush queued slider changes before unloading the integration."""
+        if self._led_flush_unsub:
+            self._led_flush_unsub()
+            self._led_flush_unsub = None
+        if self._pending_led_changes:
+            await self._flush_led_changes()
 
     def _notification(self, _sender, data: bytearray):
         """Collect protocol notifications."""
@@ -122,6 +142,17 @@ class NixieCoordinator(DataUpdateCoordinator):
         finally:
             await client.disconnect()
 
+    def _with_pending_led_changes(self, data: dict) -> dict:
+        """Overlay queued slider values so the UI stays responsive."""
+        if not self._pending_led_changes:
+            return data
+        result = dict(data)
+        for index, value in self._pending_led_changes.items():
+            key = _LED_NUMBER_KEYS.get(index)
+            if key:
+                result[key] = value
+        return result
+
     async def _async_update_data(self):
         """Poll the clock for its current reported settings."""
         async with self._lock:
@@ -132,7 +163,7 @@ class NixieCoordinator(DataUpdateCoordinator):
                 raise UpdateFailed(f"BLE communication failed: {err}") from err
 
             self.last_error = None
-            return self._decode(frames)
+            return self._with_pending_led_changes(self._decode(frames))
 
     @staticmethod
     def _decode(frames):
@@ -188,6 +219,60 @@ class NixieCoordinator(DataUpdateCoordinator):
 
         return result
 
+    async def async_queue_led_change(self, index: int, value: int):
+        """Debounce and batch brightness and colour-slider changes."""
+        if (
+            index not in _LED_NUMBER_KEYS
+            or not isinstance(value, int)
+            or not 0 <= value <= 255
+        ):
+            raise ValueError("Invalid LED setting byte or value")
+
+        # Keep the latest value for each slider. Changes to different sliders
+        # inside the debounce window are sent together in one LED frame.
+        self._pending_led_changes[index] = value
+
+        if self.data:
+            self.async_set_updated_data(
+                self._with_pending_led_changes(dict(self.data))
+            )
+
+        if self._led_flush_unsub:
+            self._led_flush_unsub()
+        self._led_flush_unsub = async_call_later(
+            self.hass,
+            _LED_DEBOUNCE_SECONDS,
+            self._async_led_debounce_expired,
+        )
+
+    def _async_led_debounce_expired(self, _now):
+        """Start the BLE batch after the quiet period."""
+        self._led_flush_unsub = None
+        self.hass.async_create_task(self._flush_led_changes())
+
+    async def _flush_led_changes(self):
+        """Send all queued LED-slider changes in one verified frame."""
+        if not self._pending_led_changes:
+            return
+
+        changes = dict(self._pending_led_changes)
+        self._pending_led_changes.clear()
+
+        try:
+            await self.async_write_setting(0x7F, changes)
+            _LOGGER.debug(
+                "Applied batched Nixie LED settings: %s",
+                ", ".join(f"byte {index}={value}" for index, value in sorted(changes.items())),
+            )
+        except Exception as err:
+            self.last_error = str(err)
+            _LOGGER.error("Unable to apply queued Nixie LED settings: %s", err)
+            # Restore the UI to the values actually reported by the clock.
+            try:
+                await self.async_request_refresh()
+            except Exception as refresh_err:
+                _LOGGER.warning("Unable to refresh Nixie settings after failed LED write: %s", refresh_err)
+
     async def async_write_setting(self, frame_type: int, changes: dict[int, int]):
         """Read current state, change selected bytes, write and verify by re-query."""
         if frame_type not in _ALLOWED_WRITE_INDICES:
@@ -218,7 +303,7 @@ class NixieCoordinator(DataUpdateCoordinator):
                 for index, value in changes.items():
                     outgoing[index] = value
 
-                # Amber's timer frame includes the current date/time as well as
+                # Amber's timer frame includes current date/time as well as
                 # timer values. Keep HA time current whenever a timer is edited.
                 if frame_type == 0x99:
                     now = dt_util.now()
@@ -226,20 +311,20 @@ class NixieCoordinator(DataUpdateCoordinator):
                         [now.second, now.minute, now.hour, now.day, now.month, now.year % 100]
                     )
 
-                outgoing_bytes = bytes(outgoing)
-                await client.write_gatt_char(CHAR_UUID, outgoing_bytes, response=True)
+                await client.write_gatt_char(CHAR_UUID, bytes(outgoing), response=True)
 
-                # Re-query before reporting success: a GATT write acknowledgement
-                # alone does not prove that the clock applied the setting.
+                # A GATT acknowledgement alone does not prove that the clock applied the setting.
                 reported = await self._query_frames(client)
                 actual = reported.get(frame_type)
-                if actual is None or any(actual[index] != value for index, value in changes.items()):
+                if actual is None or any(
+                    actual[index] != value for index, value in changes.items()
+                ):
                     raise RuntimeError(
                         "The clock accepted the BLE write request but did not report "
                         "the requested setting on the follow-up query"
                     )
 
-                updated_data = self._decode(reported)
+                updated_data = self._with_pending_led_changes(self._decode(reported))
                 self.last_error = None
             finally:
                 await client.disconnect()
@@ -256,7 +341,7 @@ class NixieCoordinator(DataUpdateCoordinator):
         await self.async_write_setting(0x16, {index: value})
 
     async def async_set_timer(self, index: int, hour: int, minute: int):
-        """Change one timer while preserving the other timers and switch flags."""
+        """Change one timer while preserving the other timer values."""
         if index not in (7, 9, 11):
             raise ValueError("Invalid timer field")
         await self.async_write_setting(0x99, {index: minute, index + 1: hour})
