@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.4.0
+
+- Add a Lighting preset select with Warm white, Amber, Ice blue, Ocean gradient and Rainbow palettes.
+- Apply all four digit hue/saturation pairs through one debounced LED-frame batch.
+- Preserve the current master brightness and backlight animation mode when applying presets.
+- Document native Home Assistant scene support through the four digit lights.
+- Document automation examples using the standard `light.turn_on` and `select.select_option` actions.
+- Retain the 0.3.1 digit names, simplified number controls, manual refresh and last-refresh diagnostics.
+
+
 ## 0.3.1
 
 - Rename the four native light entities to Hour first digit, Hour second digit, Minute first digit and Minute second digit.
