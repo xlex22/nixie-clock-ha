@@ -52,6 +52,7 @@ class NixieCoordinator(DataUpdateCoordinator):
         self.frames: dict[int, bytes] = {}
         self.last_error = None
         self.last_sync = None
+        self.last_refresh = None
         self._lock = asyncio.Lock()
         self._notify_event: asyncio.Event | None = None
         self._pending_led_changes: dict[int, int] = {}
@@ -187,7 +188,10 @@ class NixieCoordinator(DataUpdateCoordinator):
                 raise UpdateFailed(f"BLE communication failed: {err}") from err
 
             self.last_error = None
-            return self._with_pending_led_changes(self._decode(frames))
+            self.last_refresh = dt_util.utcnow()
+            data = self._decode(frames)
+            data["last_refresh"] = self.last_refresh
+            return self._with_pending_led_changes(data)
 
     @staticmethod
     def _decode(frames):
