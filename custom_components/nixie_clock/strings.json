@@ -1,0 +1,21 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Add Nixie clock",
+        "description": "Enter the Bluetooth MAC address of the NIXIE clock.",
+        "data": {"address": "Bluetooth address"}
+      },
+      "confirm": {
+        "title": "Nixie clock discovered",
+        "description": "Add the NIXIE clock at {address}?"
+      }
+    },
+    "error": {
+      "device_not_found": "Home Assistant has not seen this Bluetooth device. Wake the clock and try again."
+    },
+    "abort": {
+      "already_configured": "This clock is already configured."
+    }
+  }
+}
