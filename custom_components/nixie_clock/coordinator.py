@@ -6,16 +6,12 @@ import logging
 from datetime import timedelta
 
 from bleak import BleakClient
+from bleak_retry_connector import BleakClientWithServiceCache, establish_connection
 from homeassistant.components import bluetooth
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util import dt as dt_util
 
-from .const import (
-    CHAR_UUID,
-    CONF_ADDRESS,
-    DOMAIN,
-    QUERY_FRAME,
-)
+from .const import CHAR_UUID, CONF_ADDRESS, DOMAIN, QUERY_FRAME
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -43,8 +39,7 @@ class NixieCoordinator(DataUpdateCoordinator):
         await self.async_config_entry_first_refresh()
 
     async def async_shutdown(self):
-        """Nothing persistent remains connected between requests."""
-        return
+        """No persistent BLE connection is held between operations."""
 
     def _notification(self, _sender, data: bytearray):
         """Collect protocol notifications."""
@@ -70,10 +65,15 @@ class NixieCoordinator(DataUpdateCoordinator):
             deadline = asyncio.get_running_loop().time() + 5
 
             while len(self.frames) < 3:
+                # Clear first, then re-check the frames to avoid losing a
+                # notification that arrives between the condition and wait.
+                self._notify_event.clear()
+                if len(self.frames) >= 3:
+                    break
+
                 remaining = deadline - asyncio.get_running_loop().time()
                 if remaining <= 0:
                     break
-                self._notify_event.clear()
                 try:
                     await asyncio.wait_for(self._notify_event.wait(), timeout=remaining)
                 except asyncio.TimeoutError:
@@ -83,19 +83,32 @@ class NixieCoordinator(DataUpdateCoordinator):
         finally:
             await client.stop_notify(CHAR_UUID)
 
-    async def _connect_and_query(self):
-        """Connect to the configured Bluetooth device and query it."""
+    async def _async_connect(self):
+        """Connect using Home Assistant's BLE device and retry connector."""
         device = bluetooth.async_ble_device_from_address(
             self.hass, self.address, connectable=True
         )
         if device is None:
-            raise UpdateFailed(
+            raise RuntimeError(
                 "Clock not found by Home Assistant Bluetooth. "
                 "Check that it is powered on and in range."
             )
 
-        async with BleakClient(device, timeout=15) as client:
+        return await establish_connection(
+            BleakClientWithServiceCache,
+            device,
+            name=self.entry.title or f"Nixie Clock ({self.address})",
+            max_attempts=4,
+            timeout=15,
+        )
+
+    async def _connect_and_query(self):
+        """Connect, query status, and always disconnect."""
+        client = await self._async_connect()
+        try:
             return await self._query_frames(client)
+        finally:
+            await client.disconnect()
 
     async def _async_update_data(self):
         """Poll the clock for its current reported settings."""
@@ -165,13 +178,8 @@ class NixieCoordinator(DataUpdateCoordinator):
     async def async_sync_time(self):
         """Query first, preserve timer bytes, then write local wall-clock time."""
         async with self._lock:
-            device = bluetooth.async_ble_device_from_address(
-                self.hass, self.address, connectable=True
-            )
-            if device is None:
-                raise RuntimeError("Clock not found by Home Assistant Bluetooth")
-
-            async with BleakClient(device, timeout=15) as client:
+            client = await self._async_connect()
+            try:
                 frames = await self._query_frames(client)
 
                 old_time = frames.get(0x99)
@@ -199,6 +207,8 @@ class NixieCoordinator(DataUpdateCoordinator):
                 )
                 await client.write_gatt_char(CHAR_UUID, frame, response=True)
                 self.last_sync = now.isoformat()
+            finally:
+                await client.disconnect()
 
         await self.async_request_refresh()
         return frame.hex(" ").upper()
