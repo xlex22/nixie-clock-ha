@@ -15,13 +15,14 @@ async def async_setup_entry(hass, entry, async_add_entities):
 class NixieSyncButton(CoordinatorEntity, ButtonEntity):
     """Button that synchronizes the clock time."""
 
-    _attr_name = "Nixie Sync time"
+    _attr_name = "Sync time"
     _attr_icon = "mdi:clock-check"
     _attr_entity_category = EntityCategory.CONFIG
 
     def __init__(self, coordinator, entry):
         super().__init__(coordinator)
         self._attr_unique_id = f"{entry.entry_id}_sync_time"
+        self._attr_device_info = coordinator.device_info
 
     async def async_press(self):
         """Query state, preserve timers, and send current local time."""
