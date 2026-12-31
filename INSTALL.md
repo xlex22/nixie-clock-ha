@@ -1,6 +1,6 @@
 # Installation and test instructions
 
-This guide covers version **0.2.1** and the **NixTime-W Wendy** clock.
+This guide covers version **0.2.2** and the **NixTime-W Wendy** clock.
 
 ## Identifying the clock
 
@@ -60,7 +60,7 @@ The clock is also associated with a companion **WeChat Mini Program (小程序)*
 5. Restart Home Assistant.
 6. Add **Nixie Clock (FFF0 BLE)** under **Settings → Devices & services**.
 
-## Updating from 0.2.0 to 0.2.1
+## Updating from 0.2.1 to 0.2.2
 
 Update the repository in Marketplace or HACS and restart Home Assistant. For manual installation, replace the existing `custom_components/nixie_clock` folder with the new version, then restart.
 
@@ -83,42 +83,47 @@ The config entry and existing entity IDs should be retained; do not remove and r
 - **Power-off time**, **Power-on time** and **Alarm time**.
 - **Sync time** button.
 
-## Slider behaviour in 0.2.1
+## Slider behaviour in 0.2.2
 
 Brightness and the four hue/saturation groups use a **650 ms trailing debounce**:
 
 1. Each slider movement updates the displayed Home Assistant value immediately.
 2. New movements within the debounce period reset the timer.
-3. After 650 ms without another slider change, the integration opens one BLE session.
-4. It queries the latest clock settings.
-5. It combines all queued slider changes into one LED frame, preserving any other LED settings and reserved bytes.
-6. It writes the frame and queries again to verify the requested bytes.
+3. After 650 ms without another slider change, the coordinator's asyncio task starts the BLE batch.
+4. All queued slider changes are combined into one LED frame, preserving any other LED settings and reserved bytes.
+5. The integration sends the frame and queries again to verify the requested bytes.
 
-This is a trailing debounce, not continuous live streaming. The LED update is sent after you pause moving the slider. Changes to different LED sliders made during the same debounce window are coalesced into the same frame.
+This is a trailing debounce, not continuous live streaming. The LED update is sent after you pause moving the slider. Changes to different LED sliders made during the same debounce window are coalesced into the same frame. Changes made while a BLE batch is already running are retained for a separate subsequent batch.
 
 Switches and option selections remain immediate and retain their existing query/write/readback path. Timer and time-sync operations are unchanged.
 
-If a batch fails verification, the integration logs the error and refreshes from the clock so the UI can return to the values actually reported by the device.
-
 ## First test after updating
 
-The owner has confirmed that version 0.2.0 worked with the NixTime-W Wendy clock. Version 0.2.1's debounce/batching change still needs testing on the physical unit.
+Version 0.2.0's controls were tested and worked on the owner's NixTime-W Wendy clock. Version 0.2.1 did not trigger any LED slider writes in the first test. Version 0.2.2 replaces the timer scheduling mechanism; it has not yet been confirmed on the physical unit.
 
 1. Keep the clock close to the Home Assistant Bluetooth adapter or proxy.
 2. Confirm **Nixie Protocol handshake** reports `true`.
-3. Move the brightness slider and pause. Check that the clock changes after the short debounce interval.
-4. Move one hue or saturation slider and pause.
-5. Change two or more LED sliders in quick succession and check that all final values are applied.
-6. Confirm that the other LED groups, mode and clock display remain unchanged.
-7. Test a toggle and mode selection to confirm they remain immediate.
+3. Enable debug logging for `custom_components.nixie_clock` if you need to inspect queued slider changes. In 0.2.2, a successful debounce expiry emits an INFO log: **Sending Nixie LED slider batch**.
+4. Move the brightness slider and pause for at least one second.
+5. Check whether the INFO log appears and whether the physical brightness changes.
+6. Repeat with one hue/saturation slider.
+7. Change two or more LED sliders in quick succession and check that all final values are applied.
+8. Confirm the other LED groups, mode and clock display remain unchanged.
+9. Test a toggle and mode selection to confirm they remain immediate.
+
+### How to interpret the result
+
+- **No batch INFO log:** the number entity's value-change handler or debounce task is not firing. Enable debug logging and provide the entity ID and any related logs.
+- **Batch INFO log followed by an error:** the queue fired, but connection, protocol response or readback failed. Include the exception traceback.
+- **Batch INFO log with no error, but no visible change:** report which slider was changed and the clock's reported value after a manual refresh. The next step is to compare the outgoing LED frame with the clock's response.
 
 If a write is not confirmed or the display behaves unexpectedly, stop further LED tests and collect the Home Assistant logs. Do not repeatedly resend the same setting.
 
 ## Troubleshooting
 
-- **Controls missing:** confirm the installed version is 0.2.1 and restart Home Assistant after the update.
-- **Slider value changes in HA but not on the clock:** wait for the debounce period to complete, then check logs for a failed batch/readback.
-- **Slider reverts:** the clock did not confirm the requested value; inspect logs and verify the physical setting.
+- **Controls missing:** confirm the installed version is 0.2.2 and restart Home Assistant after the update.
+- **Slider value changes in HA but not on the clock:** wait for the debounce period to complete and check for the INFO batch log.
+- **Slider reverts:** the clock did not confirm the requested value; inspect the exception traceback and verify the physical setting.
 - **Clock not discovered:** make sure it is powered on and nearby. A Bluetooth proxy may be needed if it is out of range.
 - **Connection or handshake fails:** check Home Assistant logs and ensure a phone app is not holding the BLE connection.
 
