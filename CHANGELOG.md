@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.0
+
+- Remove routine BLE query and settings-write timing logs.
+- Remove per-slider debug/info messages so ordinary adjustments do not fill Home Assistant logs.
+- Retain concise warnings and errors for notification shutdown, failed writes and failed recovery refreshes.
+- Keep the 0.2.4 per-frame query, write verification, debounce and batching behavior unchanged.
+
+
 ## 0.2.4
 
 - LED setting writes now require only the LED response frame (`0x7F`), not all three status frames.
