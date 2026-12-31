@@ -235,6 +235,12 @@ class NixieCoordinator(DataUpdateCoordinator):
         # Keep the latest value for each slider. Changes to different sliders
         # inside the debounce window are sent together in one LED frame.
         self._pending_led_changes[index] = value
+        _LOGGER.debug(
+            "Queued Nixie LED slider update: byte %s=%s; pending bytes: %s",
+            index,
+            value,
+            sorted(self._pending_led_changes),
+        )
 
         if self.data:
             self.async_set_updated_data(
@@ -273,6 +279,10 @@ class NixieCoordinator(DataUpdateCoordinator):
         self._pending_led_changes.clear()
 
         try:
+            _LOGGER.info(
+                "Sending Nixie LED slider batch (%s setting(s))",
+                len(changes),
+            )
             await self.async_write_setting(0x7F, changes)
             _LOGGER.debug(
                 "Applied batched Nixie LED settings: %s",
@@ -280,7 +290,7 @@ class NixieCoordinator(DataUpdateCoordinator):
             )
         except Exception as err:
             self.last_error = str(err)
-            _LOGGER.error("Unable to apply queued Nixie LED settings: %s", err)
+            _LOGGER.exception("Unable to apply queued Nixie LED settings: %s", err)
             # Restore the UI to the values actually reported by the clock.
             try:
                 await self.async_request_refresh()
