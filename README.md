@@ -77,7 +77,7 @@ See [INSTALL.md](INSTALL.md) for step-by-step installation and updates. See [CHA
 | ------- | ---------------- |
 | 0.2.1 | Slider debounce and batched writes |
 | 0.3.0 | Native lighting interface and colour groups |
-| 0.3.1 | Diagnostics and manual refresh (implemented; physical validation pending) |
+| 0.3.1 | Diagnostics and manual refresh (implemented; physically validated) |
 | 0.4.0 | Presets, scenes and automation support (implemented; physical validation pending) |
 | 1.0.0 | Testing, documentation and stable release |
 
