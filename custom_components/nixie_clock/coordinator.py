@@ -1,4 +1,4 @@
-"""BLE protocol and coordinator."""
+"""BLE protocol coordinator and guarded settings writes."""
 from __future__ import annotations
 
 import asyncio
@@ -8,12 +8,20 @@ from datetime import timedelta
 from bleak import BleakClient
 from bleak_retry_connector import BleakClientWithServiceCache, establish_connection
 from homeassistant.components import bluetooth
+from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util import dt as dt_util
 
 from .const import CHAR_UUID, CONF_ADDRESS, DOMAIN, QUERY_FRAME
 
 _LOGGER = logging.getLogger(__name__)
+
+_FRAME_FOOTERS = {0x7F: 0x55, 0x16: 0xE9, 0x99: 0x66}
+_ALLOWED_WRITE_INDICES = {
+    0x7F: set(range(1, 11)),
+    0x16: {1, 2, 3, 5, 6, 7, 8},
+    0x99: set(range(7, 13)),
+}
 
 
 class NixieCoordinator(DataUpdateCoordinator):
@@ -34,6 +42,15 @@ class NixieCoordinator(DataUpdateCoordinator):
         self._lock = asyncio.Lock()
         self._notify_event: asyncio.Event | None = None
 
+    @property
+    def device_info(self) -> DeviceInfo:
+        """Return the shared device registry information."""
+        return DeviceInfo(
+            identifiers={(DOMAIN, self.address)},
+            name="Nixie Clock",
+            model="FFF0 BLE clock",
+        )
+
     async def async_setup(self):
         """Perform the first status refresh."""
         await self.async_config_entry_first_refresh()
@@ -46,9 +63,7 @@ class NixieCoordinator(DataUpdateCoordinator):
         raw = bytes(data)
         if len(raw) != 14:
             return
-
-        expected_footers = {0x7F: 0x55, 0x16: 0xE9, 0x99: 0x66}
-        if raw[0] not in expected_footers or raw[13] != expected_footers[raw[0]]:
+        if raw[0] not in _FRAME_FOOTERS or raw[13] != _FRAME_FOOTERS[raw[0]]:
             return
 
         self.frames[raw[0]] = raw
@@ -56,7 +71,7 @@ class NixieCoordinator(DataUpdateCoordinator):
             self._notify_event.set()
 
     async def _query_frames(self, client: BleakClient) -> dict[int, bytes]:
-        """Subscribe, request status, and collect the three known responses."""
+        """Subscribe, request status, and collect LED, switch and time reports."""
         self.frames = {}
         self._notify_event = asyncio.Event()
         await client.start_notify(CHAR_UUID, self._notification)
@@ -65,12 +80,9 @@ class NixieCoordinator(DataUpdateCoordinator):
             deadline = asyncio.get_running_loop().time() + 5
 
             while len(self.frames) < 3:
-                # Clear first, then re-check the frames to avoid losing a
-                # notification that arrives between the condition and wait.
                 self._notify_event.clear()
                 if len(self.frames) >= 3:
                     break
-
                 remaining = deadline - asyncio.get_running_loop().time()
                 if remaining <= 0:
                     break
@@ -124,7 +136,7 @@ class NixieCoordinator(DataUpdateCoordinator):
 
     @staticmethod
     def _decode(frames):
-        """Decode observed frame types into diagnostic values."""
+        """Decode the three observed response frame types."""
         led = frames.get(0x7F)
         switches = frames.get(0x16)
         time_frame = frames.get(0x99)
@@ -143,10 +155,11 @@ class NixieCoordinator(DataUpdateCoordinator):
                 {
                     "brightness": led[9],
                     "backlight_mode": led[10],
-                    "hue_1": led[1],
-                    "saturation_1": led[2],
                 }
             )
+            for group in range(4):
+                result[f"hue_{group + 1}"] = led[1 + group * 2]
+                result[f"saturation_{group + 1}"] = led[2 + group * 2]
 
         if switches:
             result.update(
@@ -175,13 +188,85 @@ class NixieCoordinator(DataUpdateCoordinator):
 
         return result
 
-    async def async_sync_time(self):
-        """Query first, preserve timer bytes, then write local wall-clock time."""
+    async def async_write_setting(self, frame_type: int, changes: dict[int, int]):
+        """Read current state, change selected bytes, write and verify by re-query."""
+        if frame_type not in _ALLOWED_WRITE_INDICES:
+            raise ValueError(f"Unsupported frame type: {frame_type:#04x}")
+        if not changes or any(
+            index not in _ALLOWED_WRITE_INDICES[frame_type]
+            or not isinstance(value, int)
+            or not 0 <= value <= 255
+            for index, value in changes.items()
+        ):
+            raise ValueError("Invalid setting byte or value")
+
+        updated_data = None
         async with self._lock:
             client = await self._async_connect()
             try:
                 frames = await self._query_frames(client)
+                if any(kind not in frames for kind in (0x7F, 0x16, 0x99)):
+                    raise RuntimeError(
+                        "Clock did not return all three status frames; no setting was written"
+                    )
 
+                current = frames.get(frame_type)
+                if current is None:
+                    raise RuntimeError("The required settings frame was not received")
+
+                outgoing = bytearray(current)
+                for index, value in changes.items():
+                    outgoing[index] = value
+
+                # Amber's timer frame includes the current date/time as well as
+                # timer values. Keep HA time current whenever a timer is edited.
+                if frame_type == 0x99:
+                    now = dt_util.now()
+                    outgoing[1:7] = bytes(
+                        [now.second, now.minute, now.hour, now.day, now.month, now.year % 100]
+                    )
+
+                outgoing_bytes = bytes(outgoing)
+                await client.write_gatt_char(CHAR_UUID, outgoing_bytes, response=True)
+
+                # Re-query before reporting success: a GATT write acknowledgement
+                # alone does not prove that the clock applied the setting.
+                reported = await self._query_frames(client)
+                actual = reported.get(frame_type)
+                if actual is None or any(actual[index] != value for index, value in changes.items()):
+                    raise RuntimeError(
+                        "The clock accepted the BLE write request but did not report "
+                        "the requested setting on the follow-up query"
+                    )
+
+                updated_data = self._decode(reported)
+                self.last_error = None
+            finally:
+                await client.disconnect()
+
+        if updated_data is not None:
+            self.async_set_updated_data(updated_data)
+
+    async def async_set_led_byte(self, index: int, value: int):
+        """Change one LED-frame setting while preserving the other bytes."""
+        await self.async_write_setting(0x7F, {index: value})
+
+    async def async_set_switch_byte(self, index: int, value: int):
+        """Change one switch-frame setting while preserving the other bytes."""
+        await self.async_write_setting(0x16, {index: value})
+
+    async def async_set_timer(self, index: int, hour: int, minute: int):
+        """Change one timer while preserving the other timers and switch flags."""
+        if index not in (7, 9, 11):
+            raise ValueError("Invalid timer field")
+        await self.async_write_setting(0x99, {index: minute, index + 1: hour})
+
+    async def async_sync_time(self):
+        """Query first, preserve timer bytes, then write current local date/time."""
+        async with self._lock:
+            client = await self._async_connect()
+            try:
+                frames = await self._query_frames(client)
                 old_time = frames.get(0x99)
                 if old_time is None or any(
                     frame_type not in frames for frame_type in (0x16, 0x7F)
@@ -191,7 +276,6 @@ class NixieCoordinator(DataUpdateCoordinator):
                     )
 
                 now = dt_util.now()
-                # Preserve all six timer bytes received from the clock.
                 frame = bytes(
                     [
                         0x99,
