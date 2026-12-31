@@ -95,7 +95,7 @@ Presets change only the four hue/saturation pairs. The current master brightness
 
 ### Home Assistant scenes
 
-Create a scene in **Settings → Automations & scenes → Scenes** and add the four Nixie digit lights. Set each digit's colour and save the scene. Home Assistant stores and restores the native light states, including each digit's hue/saturation and the shared brightness state.
+Create a scene in **Settings → Automations & scenes → Scenes** and add the four Nixie digit lights. Set each digit's colour and save the scene. Home Assistant stores and restores the native light states, including each digit's hue/saturation and the shared brightness state. Because the clock has one master brightness value, all four lights share the same on/off state; scenes cannot switch individual digits off independently.
 
 ### Home Assistant automations
 
