@@ -47,7 +47,7 @@ class NixieModeSelect(CoordinatorEntity, SelectEntity):
 
     async def async_select_option(self, option: str) -> None:
         """Write the selected mode and verify it by querying again."""
-        await self.coordinator.async_set_led_byte(BACKLIGHT_MODES[option] * 0 + 10, BACKLIGHT_MODES[option])
+        await self.coordinator.async_set_led_byte(10, BACKLIGHT_MODES[option])
 
 
 class NixieHourFormatSelect(CoordinatorEntity, SelectEntity):
