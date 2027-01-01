@@ -355,8 +355,12 @@ class NixieCoordinator(DataUpdateCoordinator):
 
                 await client.write_gatt_char(CHAR_UUID, bytes(outgoing), response=True)
 
-                # A GATT acknowledgement alone does not prove that the clock applied the setting.
-                reported = await self._query_frames(client, {frame_type})
+                # Keep notifications active through the complete three-frame
+                # response after a write. This deliberately tests whether the
+                # clock needs the full status exchange to finish applying a
+                # received setting, without opening a second BLE connection.
+                # The edited frame is still verified below before success.
+                reported = await self._query_frames(client)
                 actual = reported.get(frame_type)
                 if actual is None or any(
                     actual[index] != value for index, value in changes.items()

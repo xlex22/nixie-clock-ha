@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased — 1.0.0 development
+
+- Extend post-write verification to keep BLE notifications active through the complete three-frame status exchange on the same connection. This is an experiment to investigate the observed Refresh status effect; the edited frame is still required to match the requested values before a setting write is considered successful.
+
+
 ## 0.4.1
 
 - Add an Off lighting preset that sets the shared master brightness byte to `0` without changing the stored digit colours.

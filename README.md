@@ -86,6 +86,8 @@ Version 0.3.1's digit names, simplified controls, manual refresh button and last
 
 A setting is still written only after the relevant current frame has been received, and the changed bytes are checked against the relevant follow-up response.
 
+During 1.0.0 development, each setting write now keeps the same BLE connection and notification subscription open for a complete three-frame status exchange after the write. This is an experiment to test the reported observation that a full Refresh status operation makes the physical clock apply a pending change. The edited frame is still explicitly checked before the write is treated as successful; this change does not yet establish the underlying cause.
+
 ## Tested status
 
 The owner has physically confirmed that versions 0.3.0, 0.3.1, 0.4.0 and 0.4.1 work as expected. The 0.4.1 Off preset, minimum-brightness behavior for colour presets and Nixie-tube icon were physically tested and confirmed on January 1, 2027.

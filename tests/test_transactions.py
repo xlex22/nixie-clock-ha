@@ -75,13 +75,23 @@ async def test_setting_transaction_queries_writes_and_verifies(
     for index, value in changes.items():
         expected[index] = value
 
+    full_readback = {
+        0x7F: bytes(make_frame(0x7F, 0x55)),
+        0x16: bytes(make_frame(0x16, 0xE9)),
+        0x99: bytes(make_frame(0x99, 0x66)),
+    }
+    full_readback[frame_type] = bytes(expected)
     query_responses = [
         {frame_type: bytes(before)},
-        {frame_type: bytes(expected)},
+        full_readback,
     ]
 
-    async def query_frames(_client, _required):
+    async def query_frames(_client, required=None):
         client.events.append("query")
+        if required is not None:
+            assert required == {frame_type}
+        else:
+            assert set(query_responses[-1]) == {0x7F, 0x16, 0x99}
         return query_responses.pop(0)
 
     coordinator = SimpleNamespace(
@@ -101,7 +111,7 @@ async def test_setting_transaction_queries_writes_and_verifies(
 
     assert coordinator._query_frames.await_args_list == [
         call(client, {frame_type}),
-        call(client, {frame_type}),
+        call(client),
     ]
     assert len(client.writes) == 1
     characteristic, payload, response = client.writes[0]
