@@ -69,7 +69,7 @@ Before a stable release, repeat the following against the NixTime-W Wendy clock:
 
 ## Stable-release checklist
 
-- [x] Automated tests pass in GitHub Actions (46 passed on the 1.0.0-beta.1 candidate).
+- [x] Automated tests pass in GitHub Actions (46 passed on the 1.0.0-beta.2 candidate).
 - [x] Home Assistant hassfest passes.
 - [x] Marketplace validation passes without ignored checks.
 - [ ] Physical-device regression checklist is complete on the candidate build.

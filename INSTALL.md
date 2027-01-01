@@ -1,6 +1,6 @@
 # Installation and test instructions
 
-This guide covers the **1.0.0-beta.1 release candidate** and the **NixTime-W Wendy** clock.
+This guide covers the **1.0.0-beta.2 release candidate** and the **NixTime-W Wendy** clock.
 
 ## Identifying the clock
 

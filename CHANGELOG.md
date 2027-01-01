@@ -1,4 +1,4 @@
-## 1.0.0-beta.1 — Release candidate
+## 1.0.0-beta.2 — Release candidate
 
 - Fix a Home Assistant compatibility warning by no longer assigning the reserved entity `group` attribute on digit lights; keep digit-light unique IDs unchanged.
 - Complete the three-frame status exchange after all settings writes, including time synchronization, on the same BLE connection.
