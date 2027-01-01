@@ -166,7 +166,7 @@ async def test_setting_transaction_rejects_mismatched_readback() -> None:
     before = make_frame(0x16, 0xE9)
     query_responses = [{0x16: bytes(before)}, {0x16: bytes(before)}]
 
-    async def query_frames(_client, _required):
+    async def query_frames(_client, _required=None):
         client.events.append("query")
         return query_responses.pop(0)
 
