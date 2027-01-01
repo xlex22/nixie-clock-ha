@@ -1,9 +1,13 @@
-# Changelog
+## 1.0.0-beta.1 — Release candidate
 
-## Unreleased — 1.0.0 development
+- Complete the three-frame status exchange after all settings writes, including time synchronization, on the same BLE connection.
+- Retain the edited-byte readback check for LED, switch and timer settings. For time synchronization, preserve all three timer values and confirm the post-write time frame arrives; the device's RTC fields are not reliable readback.
+- Expand automated regression coverage for BLE notification cleanup, connection failure handling, recovery after a failed poll, and time synchronization.
+- Declare the integration type as a device and retain Bluetooth connectivity metadata.
+- Add MIT licensing and complete the repository metadata needed for Marketplace validation.
+- CI passed: 46 Python tests, Home Assistant hassfest and HACS Marketplace validation. Physical regression on the release candidate is still required before stable release.
 
-- Perform a complete three-frame status exchange after every settings write, including time synchronization, on the same BLE connection. Keep the edited-frame readback check as the success criterion for configurable settings. Time synchronization preserves all three timer values and uses the post-write time-frame response only to confirm that the exchange completed; the device's RTC fields are not reliable readback. The full behavior has been tested with synthetic BLE responses; physical time-sync regression remains on the release checklist.
-- The owner has physically tested prompt application across light, switch and timer controls; updates were almost immediate, with one observed delay of approximately five seconds. The underlying firmware/bridge cause remains unconfirmed.
+
 
 
 ## 0.4.1

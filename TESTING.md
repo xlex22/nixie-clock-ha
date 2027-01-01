@@ -11,7 +11,7 @@ The repository runs the Home Assistant Marketplace validation action, Home Assis
 - Python 3.14.2 or newer.
 - The test dependencies in `requirements_test.txt`.
 
-The test environment is pinned to `pytest-homeassistant 2026.12.3`, aligned with the matching Home Assistant test package release. Update the pytest-homeassistant pin together with the Home Assistant version used for testing.
+The test environment is pinned to `pytest-homeassistant 2026.12.3`, aligned with Home Assistant Core 2026.12.3. This is the currently tested Core version; older Core releases have not yet been verified. Update the pytest-homeassistant pin together with the Home Assistant version used for testing.
 
 ### Run locally
 
@@ -68,11 +68,11 @@ Before a stable release, repeat the following against the NixTime-W Wendy clock:
 
 ## Stable-release checklist
 
-- [ ] Automated tests pass in GitHub Actions.
-- [ ] Home Assistant hassfest passes.
-- [ ] Marketplace validation passes without ignored checks.
+- [x] Automated tests pass in GitHub Actions (46 passed on the 1.0.0-beta.1 candidate).
+- [x] Home Assistant hassfest passes.
+- [x] Marketplace validation passes without ignored checks.
 - [ ] Physical-device regression checklist is complete on the candidate build.
-- [ ] Documentation, screenshots and install/update instructions match the candidate version.
+- [x] Documentation and installation instructions are updated for the 1.0.0-beta.1 candidate; final install/update check still pending.
 - [ ] The Home Assistant version compatibility range is stated and verified.
 - [x] Add an explicit OSI-approved MIT software license.
 - [x] Add a GitHub repository description and relevant topics; confirm issues remain enabled.

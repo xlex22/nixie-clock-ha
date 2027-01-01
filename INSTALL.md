@@ -1,6 +1,6 @@
 # Installation and test instructions
 
-This guide covers version **0.4.1** and the **NixTime-W Wendy** clock.
+This guide covers the **1.0.0-beta.1 release candidate** and the **NixTime-W Wendy** clock.
 
 ## Identifying the clock
 
@@ -130,7 +130,7 @@ data:
 - **Power-off time**, **Power-on time** and **Alarm time**.
 - **Sync time** button.
 
-## What's changed in 0.4.1
+## Historical changes in 0.4.1
 
 Version 0.4.1 adds the **Off** preset and updates the brightness behavior of the five colour presets. Off writes `0` to the shared master brightness byte without changing the stored colours. A colour preset writes all four hue/saturation pairs and sets master brightness to `1`; the backlight mode is preserved.
 
@@ -173,7 +173,7 @@ Routine successful operations no longer produce query, transaction or slider pro
 
 ## Troubleshooting
 
-- **Controls missing:** confirm the installed version is 0.4.1 and restart Home Assistant after the update.
+- **Controls missing:** confirm the installed version is 1.0.0-beta.1 and restart Home Assistant after the update.
 - **LED control fails:** stop adjusting sliders and copy the Nixie error message from the Home Assistant log.
 - **A write is not confirmed:** the integration checks the relevant frame after writing. Do not repeatedly retry the same setting.
 - **Clock not discovered:** make sure it is powered on and nearby. A Bluetooth proxy may be needed if it is out of range.

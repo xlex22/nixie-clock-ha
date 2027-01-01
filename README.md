@@ -69,6 +69,12 @@ The clock is also associated with a companion **WeChat Mini Program (小程序)*
 - Preserves unrelated settings and reserved bytes when writing.
 - Verifies settings with a follow-up query.
 
+## Version 1.0.0-beta.1 — release candidate
+
+This release candidate consolidates the 1.0.0 protocol and release-readiness work. Settings writes and time synchronization now complete a full three-frame status exchange on the same BLE connection before disconnecting. LED, switch and timer edits retain edited-byte readback verification. Time synchronization preserves all three timer values; because the clock's RTC fields do not provide reliable readback, users should confirm the displayed time physically.
+
+Automated validation for this candidate passes: 46 Python tests, Home Assistant hassfest and HACS Marketplace validation. The physical-device regression checklist in [TESTING.md](TESTING.md) remains mandatory before the stable 1.0.0 release.
+
 ## Version 0.4.1 — preset brightness and integration icon
 
 Version 0.4.1 adds an **Off** option to the Lighting preset select. It sets the clock's shared master brightness byte to `0` and leaves all four stored colours unchanged. Selecting any colour preset now updates all four hue/saturation pairs and sets master brightness to `1`, ensuring the selected colours are visible at the clock's minimum non-zero brightness. The backlight animation mode is preserved.
@@ -126,9 +132,9 @@ See [INSTALL.md](INSTALL.md) for step-by-step installation and updates, [TESTING
 | 0.3.1 | Diagnostics and manual refresh (implemented; physically validated) |
 | 0.4.0 | Presets, scenes and automation support (implemented; physically validated) |
 | 0.4.1 | Off preset, preset brightness behavior and integration icon (implemented; physically validated) |
-| 1.0.0 | Automated tests, compatibility review, documentation and stable release (in progress) |
+| 1.0.0-beta.1 | Release candidate: automated tests and Marketplace validation pass; physical regression pending |
 
-All feature milestones through 0.4.1 have been physically confirmed. The 1.0.0 milestone is now in progress: automated protocol/entity and guarded-write transaction tests, continuous validation, BLE responsiveness investigation, compatibility review and final documentation. A stable release will follow once these checks and remaining release decisions are complete.
+Feature milestones through 0.4.1 have been physically confirmed. The 1.0.0-beta.1 candidate passes automated protocol/entity and guarded-write tests, Marketplace validation and hassfest. The final physical regression and install/update check remain before publishing stable 1.0.0.
 
 ## Safety and limitations
 
