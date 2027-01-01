@@ -4,7 +4,9 @@
       "user": {
         "title": "Add Nixie clock",
         "description": "Enter the Bluetooth MAC address of the NIXIE clock.",
-        "data": {"address": "Bluetooth address"}
+        "data": {
+          "address": "Bluetooth address"
+        }
       },
       "confirm": {
         "title": "Nixie clock discovered",

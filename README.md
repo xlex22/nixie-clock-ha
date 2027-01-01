@@ -104,9 +104,16 @@ Protocol reference: [WangZhiYao/Amber](https://github.com/WangZhiYao/Amber).
 
 ## Installation
 
-- **Home Assistant 2026.11 and newer:** install from the built-in **Settings → Marketplace** using **Add from link** and repository URL `https://github.com/xlex22/nixie-clock-ha`.
-- **Home Assistant 2026.10 and older:** add this as a custom Integration repository in HACS.
-- Manual installation is also documented.
+[![Open in Home Assistant Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=xlex22&repository=nixie-clock-ha&category=integration)
+
+The link opens this repository in the appropriate installer for your Home Assistant version:
+
+- **Home Assistant 2026.11 and newer:** the built-in **Settings → Marketplace**.
+- **Home Assistant 2026.10 and older:** HACS.
+
+The repository is not yet in the public Marketplace catalog. Until it is listed there, the first install is handled as a custom repository. In the built-in Marketplace, this requires a connected GitHub account and an administrator to add the repository.
+
+Manual installation is also available.
 
 See [INSTALL.md](INSTALL.md) for step-by-step installation and updates, [TESTING.md](TESTING.md) for automated and hardware validation, and [CHANGELOG.md](CHANGELOG.md) for release notes.
 

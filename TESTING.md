@@ -4,7 +4,7 @@ This document describes the automated checks and the physical-device checks used
 
 ## Automated checks
 
-The repository uses the official Home Assistant pytest package and hassfest validation.
+The repository runs the Home Assistant Marketplace validation action, Home Assistant hassfest validation and the official Home Assistant pytest package.
 
 ### Requirements
 
@@ -25,7 +25,7 @@ python -m pip install -r requirements_test.txt
 python -m pytest -q
 ```
 
-The GitHub Actions workflow at `.github/workflows/validate.yaml` runs the test suite and Home Assistant hassfest validation on pushes and pull requests.
+The GitHub Actions workflow at `.github/workflows/validate.yaml` runs Marketplace validation, Home Assistant hassfest validation and the Python test suite on pushes and pull requests, with a daily scheduled validation.
 
 ### Current automated test coverage
 
@@ -69,9 +69,12 @@ Before a stable release, repeat the following against the NixTime-W Wendy clock:
 
 - [ ] Automated tests pass in GitHub Actions.
 - [ ] Home Assistant hassfest passes.
+- [ ] Marketplace validation passes without ignored checks.
 - [ ] Physical-device regression checklist is complete on the candidate build.
 - [ ] Documentation, screenshots and install/update instructions match the candidate version.
 - [ ] The Home Assistant version compatibility range is stated and verified.
-- [ ] Decide and add an explicit software license.
-- [ ] Confirm the release tag and GitHub release notes.
+- [ ] Decide and add an explicit OSI-approved software license.
+- [ ] Add a GitHub repository description and relevant topics; confirm issues remain enabled.
+- [ ] Confirm the release tag matches the integration manifest version and publish a full GitHub release.
+- [ ] Submit the repository to the Home Assistant Marketplace catalog (`hacs/default`) after all catalog checks pass.
 - [ ] Confirm the stable package installs cleanly from the intended distribution path.

@@ -3,12 +3,25 @@ name: Validate integration
 on:
   push:
   pull_request:
+  schedule:
+    - cron: "0 0 * * *"
   workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
+  marketplace:
+    name: Marketplace validation
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Validate repository
+        uses: hacs/action@main
+        with:
+          category: integration
+          comment: false
+
   hassfest:
     name: Home Assistant integration validation
     runs-on: ubuntu-latest

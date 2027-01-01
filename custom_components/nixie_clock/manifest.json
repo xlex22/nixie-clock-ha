@@ -1,12 +1,23 @@
 {
   "domain": "nixie_clock",
   "name": "Nixie Clock (FFF0 BLE)",
-  "bluetooth": [{"local_name": "NIXIE"}],
-  "codeowners": ["@xlex22"],
+  "bluetooth": [
+    {
+      "local_name": "NIXIE"
+    }
+  ],
+  "codeowners": [
+    "@xlex22"
+  ],
   "config_flow": true,
-  "dependencies": ["bluetooth_adapters"],
+  "dependencies": [
+    "bluetooth_adapters"
+  ],
   "documentation": "https://github.com/xlex22/nixie-clock-ha",
   "iot_class": "local_polling",
   "issue_tracker": "https://github.com/xlex22/nixie-clock-ha/issues",
-  "version": "0.4.1"
+  "version": "0.4.1",
+  "connectivity": [
+    "bluetooth"
+  ]
 }

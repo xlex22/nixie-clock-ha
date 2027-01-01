@@ -28,14 +28,12 @@ The clock is also associated with a companion **WeChat Mini Program (小程序)*
 
 ### Home Assistant Marketplace (Home Assistant 2026.11 and newer)
 
-1. Open **Settings → Marketplace**.
-2. Select **Add from link**.
-3. Enter `https://github.com/xlex22/nixie-clock-ha`.
-4. Select **Add**. Choose **Integration** if prompted.
-5. Open the repository entry in Marketplace and select **Install**.
-6. Restart Home Assistant if requested.
-7. Open **Settings → Devices & services → Add integration**.
-8. Search for **Nixie Clock (FFF0 BLE)**.
+1. Open the [My Home Assistant link](https://my.home-assistant.io/redirect/hacs_repository/?owner=xlex22&repository=nixie-clock-ha&category=integration) or use the Marketplace badge in the repository README.
+2. If the repository is not yet in the public catalog, choose **Add as custom repository** when prompted. This requires a connected GitHub account and an administrator account in Home Assistant.
+3. Open **Settings → Marketplace**, find **Nixie Clock BLE** and select **Install**.
+4. Restart Home Assistant if requested.
+5. Open **Settings → Devices & services → Add integration**.
+6. Search for **Nixie Clock (FFF0 BLE)**.
 
 ### HACS (Home Assistant 2026.10 and older)
 
@@ -56,9 +54,9 @@ The clock is also associated with a companion **WeChat Mini Program (小程序)*
 4. Confirm the final path is `/config/custom_components/nixie_clock/manifest.json`.
 5. Restart Home Assistant and open **Settings → Devices & services → Add integration**.
 
-## Updating to 0.4.1
+## Updating
 
-Update the repository in Marketplace or HACS and restart Home Assistant. On Home Assistant 2026.3 and newer, the integration's local Nixie-tube icon is loaded from its `brand/` directory. For manual installation, replace the existing `custom_components/nixie_clock` folder with the new version, then restart. Keep the existing config entry; do not remove and re-add the integration.
+Update the repository in Marketplace or HACS and restart Home Assistant. For manual installation, replace the existing `custom_components/nixie_clock` folder with the new version, then restart. Keep the existing config entry; do not remove and re-add the integration.
 
 ## Available controls
 
