@@ -77,6 +77,6 @@ Before a stable release, repeat the following against the NixTime-W Wendy clock:
 - [ ] The Home Assistant version compatibility range is stated and verified.
 - [x] Add an explicit OSI-approved MIT software license.
 - [x] Add a GitHub repository description and relevant topics; confirm issues remain enabled.
-- [ ] Confirm the release tag matches the integration manifest version and publish a full GitHub release.
+- [x] Confirm the `v1.0.0` release tag matches the integration manifest version and publish a full GitHub release.
 - [ ] Submit the repository to the Home Assistant Marketplace catalog (`hacs/default`) after all catalog checks pass.
 - [ ] Confirm the stable package installs cleanly from the intended distribution path.

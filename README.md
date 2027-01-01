@@ -73,7 +73,7 @@ The clock is also associated with a companion **WeChat Mini Program (小程序)*
 
 Version 1.0.0 consolidates the BLE protocol, native digit lights, presets, scenes/automation support, diagnostics and release-readiness fixes. Settings writes and time synchronization complete a full three-frame status exchange on the same BLE connection before disconnecting. LED, switch and timer edits retain edited-byte readback verification. Time synchronization preserves all three timer values; because the clock's RTC fields do not provide reliable readback, users should confirm the displayed time physically.
 
-Validation passed: 47 Python tests, Home Assistant hassfest and HACS Marketplace validation. The owner confirmed the physical feature regression on the release-candidate build and verified that the beta.2 compatibility update removes the reserved-attribute warning while retaining the four existing digit-light entities. A GitHub release/tag and public Marketplace catalog submission are separate publishing steps.
+Validation passed: 47 Python tests, Home Assistant hassfest and HACS Marketplace validation. The owner confirmed the physical feature regression on the release-candidate build and verified that the beta.2 compatibility update removes the reserved-attribute warning while retaining the four existing digit-light entities. The v1.0.0 GitHub release is published. Inclusion in the public Marketplace catalog requires a separate pull request to HACS's `default` repository; until that is accepted, users can add this repository by link as a custom repository.
 
 ## Version 0.4.1 — preset brightness and integration icon
 
