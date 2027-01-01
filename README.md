@@ -16,15 +16,22 @@ The clock also has an onboard **infrared receiver** for its handheld remote. The
 
 ### BLE controller/module identification
 
-The supplied close-up shows a small soldered daughterboard/module on the clock PCB, with a central IC and a metal-can frequency-reference component. However, the IC/module markings are not legible in the supplied photograph. I cannot reliably identify the BLE SoC, module manufacturer or module part number from this image, and none is assumed in this project.
+The close-up's layout is a strong visual match for a compact **ECB02-family BLE-to-UART transparent-serial module**, rather than a bare Bluetooth SoC mounted directly on the clock PCB. The four connection pads, 16-pin SOP/SOIC-style IC and adjacent crystal match product photographs of the ECB01/ECB02-style serial module family. The closest documented reference found is **ECIOT's ECB02C** BLE serial-transmission module. This is a likely family identification, not a confirmed exact module SKU: the supplied clock photograph does not make a full module marking or revision legible.
 
-The experimentally confirmed BLE identity is the **protocol profile**, not the silicon vendor:
+The reference ECB02C datasheet describes a BLE serial transparent-transmission device that interfaces to a host MCU over UART. It specifies a **3.3 V** module supply and a **16 MHz, 10 ppm, 9 pF passive crystal**. A visually matching reseller module photograph labels the four pads **3V3, RXD, TXD and GND** and shows a crystal marked **16.000 MHz**. This supports correcting the earlier tentative 24/32 MHz estimate: the matching reference design uses 16 MHz. Sources: [ECIOT ECB02C datasheet (PDF)](https://eciot.cn/download/ecb02/ECB02C-Datasheet-V1.0.pdf), [ECB01/ECB02-style module product photograph](https://www.ruten.com.tw/item/show?22523772569774).
+
+The ECB02C datasheet documents configurable BLE service and characteristic UUIDs. Its documented defaults are service `FFF0`, read characteristic `FFF1` and write characteristic `FFF2`. The clock under test advertises as `NIXIE`; its observed integration endpoint is `FFF1`, with the clock's own query/status frames described below. That difference is consistent with device-vendor configuration or firmware customization, and is another reason not to assume every off-the-shelf ECB02 module is interchangeable without testing. The datasheet also describes AT commands for configuring the module, but no AT commands have been sent to the clock in this project.
+
+The exact radio SoC inside the photographed module remains **unconfirmed**. A short top-side marking such as `02` is not sufficient to distinguish among possible BLE silicon families, and the ECB02C documentation identifies the module/interface rather than establishing that this photographed board uses a CH9141, KT6368A, AC632N/JL or another particular die. The README therefore identifies the likely module family and UART role without guessing the underlying SoC.
+
+The experimentally confirmed BLE identity for this clock is its **configured protocol profile**:
 
 - Advertised local name: `NIXIE`
 - GATT service: `0000fff0-0000-1000-8000-00805f9b34fb`
-- GATT characteristic: `0000fff1-0000-1000-8000-00805f9b34fb`
+- Integration's observed GATT characteristic: `0000fff1-0000-1000-8000-00805f9b34fb`
 - Query frame: `23000000000000000000000000E8`
 - Expected 14-byte status frames: LED `0x7F` (footer `0x55`), switch `0x16` (footer `0xE9`), and time/timers `0x99` (footer `0x66`).
+
 
 ### Which variants may work?
 
