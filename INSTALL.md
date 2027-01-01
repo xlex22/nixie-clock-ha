@@ -151,9 +151,9 @@ The current frame is still read before editing, unrelated bytes in that frame ar
 
 Routine query timing, transaction timing and slider progress messages have been removed. Concise warnings and errors remain for actual BLE or recovery failures.
 
-## First test after updating
+## Validation record
 
-The owner has confirmed that version 0.4.0's presets, scenes and automation support work as expected. Version 0.4.1's Off preset, brightness behavior and local icon require validation after updating.
+The owner physically validated version 0.4.1 on January 1, 2027. The Off preset, stored-colour retention, colour preset brightness of `1`, preserved backlight mode and local Nixie-tube icon were all confirmed working. The sequence below is retained as a repeatable regression checklist for future updates.
 
 1. Keep the clock close to the Home Assistant Bluetooth adapter or proxy.
 2. Confirm **Nixie Protocol handshake** reports `true`.
@@ -168,7 +168,7 @@ The owner has confirmed that version 0.4.0's presets, scenes and automation supp
 11. Select a colour preset and confirm all four colours update, brightness becomes `1`, and the backlight mode remains unchanged.
 12. Create and activate a Home Assistant scene containing the four digit lights.
 13. Test an automation action using both `light.turn_on` and `select.select_option`.
-13. Check **Settings → System → Logs** only if a control fails or the handshake is incomplete.
+14. Check **Settings → System → Logs** only if a control fails or the handshake is incomplete.
 
 Routine successful operations no longer produce query, transaction or slider progress messages. When reporting a failure, copy the concise Nixie warning/error message from the log.
 

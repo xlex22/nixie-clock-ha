@@ -1,0 +1,71 @@
+# Testing and release validation
+
+This document describes the automated checks and the physical-device checks used before the 1.0.0 stable release.
+
+## Automated checks
+
+The repository uses the official Home Assistant pytest package and hassfest validation.
+
+### Requirements
+
+- Python 3.14.2 or newer.
+- The test dependencies in `requirements_test.txt`.
+
+The test environment is pinned to `pytest-homeassistant 2026.12.3`, aligned with the matching Home Assistant test package release. Update the pytest-homeassistant pin together with the Home Assistant version used for testing.
+
+### Run locally
+
+Create and activate a virtual environment, then run:
+
+```bash
+python3.14 -m venv .venv
+source .venv/bin/activate
+python -m pip install --upgrade pip
+python -m pip install -r requirements_test.txt
+python -m pytest -q
+```
+
+The GitHub Actions workflow at `.github/workflows/validate.yaml` runs the test suite and Home Assistant hassfest validation on pushes and pull requests.
+
+### Current automated test coverage
+
+- Decoding complete and partial LED, switch and timer response frames.
+- Protocol handshake completeness.
+- Notification acceptance and rejection of malformed frames.
+- LED write input validation.
+- Off and all five colour preset byte mappings.
+- Preset current-option matching, including Off and custom colour combinations.
+- Native light shared on/off state, brightness, HS conversion and byte mapping.
+
+The tests use synthetic protocol data and fake coordinators. They do not connect to a physical clock and do not replace hardware validation.
+
+## Physical-device regression checklist
+
+Before a stable release, repeat the following against the NixTime-W Wendy clock:
+
+1. Discover and configure the clock through Home Assistant Bluetooth.
+2. Confirm the full three-frame handshake and the decoded diagnostic values.
+3. Confirm all four digit lights appear with the expected names and keep their stable entity IDs.
+4. Change each digit's colour individually; confirm the other three colours are retained.
+5. Change brightness and confirm it is shared by all four lights.
+6. Turn one digit off and confirm all four digits go off; turn a digit on and confirm the shared backlight returns.
+7. Apply all five colour presets and confirm the correct four-digit palette and brightness `1`.
+8. Apply Off and confirm brightness `0` while the stored four digit colours remain unchanged.
+9. Confirm preset selection leaves the backlight animation mode unchanged.
+10. Exercise the Home Assistant scene and automation examples.
+11. Exercise the switches, all three timer values and 12/24-hour selection.
+12. Test Sync time on the clock display; the observed time-frame readback does not provide usable RTC readback for independent verification.
+13. Confirm manual Refresh status updates the Last successful refresh timestamp after a complete poll.
+14. Restart Home Assistant with the clock available and unavailable; confirm expected setup and recovery behavior.
+15. Confirm logs remain quiet during successful writes and surface warnings/errors on communication or verification failures.
+
+## Stable-release checklist
+
+- [ ] Automated tests pass in GitHub Actions.
+- [ ] Home Assistant hassfest passes.
+- [ ] Physical-device regression checklist is complete on the candidate build.
+- [ ] Documentation, screenshots and install/update instructions match the candidate version.
+- [ ] The Home Assistant version compatibility range is stated and verified.
+- [ ] Decide and add an explicit software license.
+- [ ] Confirm the release tag and GitHub release notes.
+- [ ] Confirm the stable package installs cleanly from the intended distribution path.

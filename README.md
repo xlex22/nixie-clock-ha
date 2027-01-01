@@ -51,7 +51,7 @@ A setting is still written only after the relevant current frame has been receiv
 
 ## Tested status
 
-The owner has physically confirmed that the 0.3.0 native lighting interface, all 0.3.1 changes and the 0.4.0 presets/scenes/automation support work as expected. Version 0.4.1 adds the Off preset, minimum-brightness behavior for colour presets and local integration branding; these additions still need physical validation.
+The owner has physically confirmed that versions 0.3.0, 0.3.1, 0.4.0 and 0.4.1 work as expected. The 0.4.1 Off preset, minimum-brightness behavior for colour presets and Nixie-tube icon were physically tested and confirmed on January 1, 2027.
 
 ## BLE compatibility
 
@@ -69,7 +69,7 @@ Protocol reference: [WangZhiYao/Amber](https://github.com/WangZhiYao/Amber).
 - **Home Assistant 2026.10 and older:** add this as a custom Integration repository in HACS.
 - Manual installation is also documented.
 
-See [INSTALL.md](INSTALL.md) for step-by-step installation and updates. See [CHANGELOG.md](CHANGELOG.md) for release notes.
+See [INSTALL.md](INSTALL.md) for step-by-step installation and updates, [TESTING.md](TESTING.md) for automated and hardware validation, and [CHANGELOG.md](CHANGELOG.md) for release notes.
 
 ## Proposed development order
 
@@ -79,10 +79,10 @@ See [INSTALL.md](INSTALL.md) for step-by-step installation and updates. See [CHA
 | 0.3.0 | Native lighting interface and colour groups |
 | 0.3.1 | Diagnostics and manual refresh (implemented; physically validated) |
 | 0.4.0 | Presets, scenes and automation support (implemented; physically validated) |
-| 0.4.1 | Off preset, preset brightness behavior and integration icon (implemented; physical validation pending) |
-| 1.0.0 | Testing, documentation and stable release |
+| 0.4.1 | Off preset, preset brightness behavior and integration icon (implemented; physically validated) |
+| 1.0.0 | Automated tests, compatibility review, documentation and stable release (in progress) |
 
-Versions 0.3.0, 0.3.1 and 0.4.0 have been physically confirmed. Version 0.4.1 implements the Off preset, minimum-brightness behavior and local integration icon. After its physical validation, the next milestone is 1.0.0: testing, documentation and stable release.
+All feature milestones through 0.4.1 have been physically confirmed. The 1.0.0 milestone is now in progress: automated protocol/entity tests, continuous validation, compatibility review and final documentation. A stable release will follow once these checks and remaining release decisions are complete.
 
 ## Safety and limitations
 
