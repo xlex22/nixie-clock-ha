@@ -24,9 +24,13 @@ class FakeWriteClient:
 
     def __init__(self) -> None:
         self.writes: list[tuple[str, bytes, bool]] = []
-        self.disconnect = AsyncMock()
+        self.events: list[str] = []
+        self.disconnect = AsyncMock(
+            side_effect=lambda: self.events.append("disconnect")
+        )
 
     async def write_gatt_char(self, characteristic, payload, response=True):
+        self.events.append("write")
         self.writes.append((characteristic, bytes(payload), response))
 
 
@@ -71,15 +75,19 @@ async def test_setting_transaction_queries_writes_and_verifies(
     for index, value in changes.items():
         expected[index] = value
 
+    query_responses = [
+        {frame_type: bytes(before)},
+        {frame_type: bytes(expected)},
+    ]
+
+    async def query_frames(_client, _required):
+        client.events.append("query")
+        return query_responses.pop(0)
+
     coordinator = SimpleNamespace(
         _lock=asyncio.Lock(),
         _async_connect=AsyncMock(return_value=client),
-        _query_frames=AsyncMock(
-            side_effect=[
-                {frame_type: bytes(before)},
-                {frame_type: bytes(expected)},
-            ]
-        ),
+        _query_frames=AsyncMock(side_effect=query_frames),
         data={"handshake_complete": True, "unrelated_marker": "preserve-me"},
         last_error="previous error",
     )
@@ -110,15 +118,20 @@ async def test_setting_transaction_queries_writes_and_verifies(
     assert coordinator.data["handshake_complete"] is True
     assert coordinator.last_error is None
     client.disconnect.assert_awaited_once()
+    assert client.events == ["query", "write", "query", "disconnect"]
 
 
 async def test_setting_transaction_does_not_write_without_initial_frame() -> None:
     """A missing current frame prevents a write and still disconnects."""
     client = FakeWriteClient()
+    async def query_frames(_client, _required):
+        client.events.append("query")
+        return {}
+
     coordinator = SimpleNamespace(
         _lock=asyncio.Lock(),
         _async_connect=AsyncMock(return_value=client),
-        _query_frames=AsyncMock(return_value={}),
+        _query_frames=AsyncMock(side_effect=query_frames),
         data={},
         last_error=None,
     )
@@ -131,6 +144,7 @@ async def test_setting_transaction_does_not_write_without_initial_frame() -> Non
 
     assert client.writes == []
     client.disconnect.assert_awaited_once()
+    assert client.events == ["query", "disconnect"]
     assert updates == []
 
 
@@ -138,15 +152,16 @@ async def test_setting_transaction_rejects_mismatched_readback() -> None:
     """A write is not reported successful if the clock does not echo the value."""
     client = FakeWriteClient()
     before = make_frame(0x16, 0xE9)
+    query_responses = [{0x16: bytes(before)}, {0x16: bytes(before)}]
+
+    async def query_frames(_client, _required):
+        client.events.append("query")
+        return query_responses.pop(0)
+
     coordinator = SimpleNamespace(
         _lock=asyncio.Lock(),
         _async_connect=AsyncMock(return_value=client),
-        _query_frames=AsyncMock(
-            side_effect=[
-                {0x16: bytes(before)},
-                {0x16: bytes(before)},
-            ]
-        ),
+        _query_frames=AsyncMock(side_effect=query_frames),
         data={},
         last_error=None,
     )
@@ -159,6 +174,7 @@ async def test_setting_transaction_rejects_mismatched_readback() -> None:
 
     assert len(client.writes) == 1
     client.disconnect.assert_awaited_once()
+    assert client.events == ["query", "write", "query", "disconnect"]
     assert updates == []
 
 
