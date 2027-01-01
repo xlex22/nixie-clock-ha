@@ -139,6 +139,9 @@ async def test_query_stops_notifications_when_query_write_fails() -> None:
 
     client = FailingQueryClient()
     coordinator = SimpleNamespace(frames={}, _notify_event=None)
+    coordinator._notification = lambda sender, data: NixieCoordinator._notification(
+        coordinator, sender, data
+    )
 
     with pytest.raises(OSError, match="GATT query write failed"):
         await NixieCoordinator._query_frames(coordinator, client, {0x7F})
