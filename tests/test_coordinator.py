@@ -5,6 +5,9 @@ import asyncio
 from types import SimpleNamespace
 
 import pytest
+from unittest.mock import AsyncMock
+
+from homeassistant.helpers.update_coordinator import UpdateFailed
 
 from custom_components.nixie_clock.coordinator import NixieCoordinator
 
@@ -101,3 +104,87 @@ async def test_led_queue_rejects_invalid_changes(changes: dict) -> None:
     """Invalid byte indexes, values and empty batches fail before scheduling work."""
     with pytest.raises(ValueError, match="Invalid LED setting byte or value"):
         await NixieCoordinator.async_queue_led_changes(SimpleNamespace(), changes)
+
+
+
+async def test_connect_and_query_disconnects_after_query_failure() -> None:
+    """A failed status query must still close its BLE connection."""
+    client = SimpleNamespace(disconnect=AsyncMock())
+    coordinator = SimpleNamespace(
+        _async_connect=AsyncMock(return_value=client),
+        _query_frames=AsyncMock(side_effect=OSError("notification failed")),
+    )
+
+    with pytest.raises(OSError, match="notification failed"):
+        await NixieCoordinator._connect_and_query(coordinator)
+
+    client.disconnect.assert_awaited_once()
+
+
+async def test_query_stops_notifications_when_query_write_fails() -> None:
+    """A failed query write still stops the notification subscription."""
+    class FailingQueryClient:
+        def __init__(self) -> None:
+            self.events = []
+
+        async def start_notify(self, _characteristic, _callback) -> None:
+            self.events.append("start_notify")
+
+        async def write_gatt_char(self, _characteristic, _payload, response=True):
+            self.events.append("query")
+            raise OSError("GATT query write failed")
+
+        async def stop_notify(self, _characteristic) -> None:
+            self.events.append("stop_notify")
+
+    client = FailingQueryClient()
+    coordinator = SimpleNamespace(frames={}, _notify_event=None)
+
+    with pytest.raises(OSError, match="GATT query write failed"):
+        await NixieCoordinator._query_frames(coordinator, client, {0x7F})
+
+    assert client.events == ["start_notify", "query", "stop_notify"]
+
+
+async def test_update_data_wraps_ble_error_and_records_last_error() -> None:
+    """A failed poll becomes UpdateFailed and is available for diagnostics."""
+    coordinator = SimpleNamespace(
+        _lock=asyncio.Lock(),
+        _connect_and_query=AsyncMock(side_effect=OSError("adapter unavailable")),
+        last_error=None,
+    )
+
+    with pytest.raises(UpdateFailed, match="BLE communication failed"):
+        await NixieCoordinator._async_update_data(coordinator)
+
+    assert coordinator.last_error == "adapter unavailable"
+
+
+async def test_update_data_clears_error_after_successful_handshake() -> None:
+    """A later complete poll clears the previous BLE error and updates refresh time."""
+    led = make_frame(0x7F, 0x55)
+    led[9] = 128
+    switches = make_frame(0x16, 0xE9)
+    timers = make_frame(0x99, 0x66)
+    coordinator = SimpleNamespace(
+        _lock=asyncio.Lock(),
+        _connect_and_query=AsyncMock(
+            return_value={
+                0x7F: bytes(led),
+                0x16: bytes(switches),
+                0x99: bytes(timers),
+            }
+        ),
+        last_error="previous BLE failure",
+        last_refresh=None,
+        _decode=NixieCoordinator._decode,
+        _with_pending_led_changes=lambda data: data,
+    )
+
+    result = await NixieCoordinator._async_update_data(coordinator)
+
+    assert coordinator.last_error is None
+    assert coordinator.last_refresh is not None
+    assert result["handshake_complete"] is True
+    assert result["brightness"] == 128
+    assert result["last_refresh"] == coordinator.last_refresh
