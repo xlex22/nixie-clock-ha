@@ -1,5 +1,6 @@
 ## 1.0.0-beta.1 — Release candidate
 
+- Fix a Home Assistant compatibility warning by no longer assigning the reserved entity `group` attribute on digit lights; keep digit-light unique IDs unchanged.
 - Complete the three-frame status exchange after all settings writes, including time synchronization, on the same BLE connection.
 - Retain the edited-byte readback check for LED, switch and timer settings. For time synchronization, preserve all three timer values and confirm the post-write time frame arrives; the device's RTC fields are not reliable readback.
 - Expand automated regression coverage for BLE notification cleanup, connection failure handling, recovery after a failed poll, and time synchronization.

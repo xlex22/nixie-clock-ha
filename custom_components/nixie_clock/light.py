@@ -24,8 +24,8 @@ async def async_setup_entry(hass, entry, async_add_entities):
     """Set up the four individually addressable clock digits as lights."""
     coordinator = hass.data[DOMAIN][entry.entry_id]
     async_add_entities(
-        NixieDigitLight(coordinator, entry, group)
-        for group in range(1, 5)
+        NixieDigitLight(coordinator, entry, digit)
+        for digit in range(1, 5)
     )
 
 
@@ -35,15 +35,14 @@ class NixieDigitLight(CoordinatorEntity, LightEntity):
     _attr_supported_color_modes = {ColorMode.HS}
     _attr_icon = "mdi:led-strip-variant"
 
-    def __init__(self, coordinator, entry, group: int):
+    def __init__(self, coordinator, entry, digit: int):
         super().__init__(coordinator)
-        self.group = group
-        self.hue_index = 1 + (group - 1) * 2
+        self.hue_index = 1 + (digit - 1) * 2
         self.saturation_index = self.hue_index + 1
-        self.hue_key = f"hue_{group}"
-        self.saturation_key = f"saturation_{group}"
-        self._attr_name = DIGIT_NAMES[group]
-        self._attr_unique_id = f"{entry.entry_id}_colour_group_{group}"
+        self.hue_key = f"hue_{digit}"
+        self.saturation_key = f"saturation_{digit}"
+        self._attr_name = DIGIT_NAMES[digit]
+        self._attr_unique_id = f"{entry.entry_id}_colour_group_{digit}"
         self._attr_device_info = coordinator.device_info
 
     @property

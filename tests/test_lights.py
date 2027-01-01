@@ -22,6 +22,14 @@ class FakeCoordinator:
     async def async_queue_led_change(self, index: int, value: int) -> None:
         self.queued_single_changes.append((index, value))
 
+    async def async_add_listener(self, _listener):
+        """Provide the coordinator listener API used by CoordinatorEntity."""
+        return lambda: None
+
+    @property
+    def device_info(self):
+        return {"identifiers": {("nixie_clock", "test-clock")}}
+
 
 @pytest.mark.parametrize(
     ("brightness", "expected"),
@@ -86,3 +94,17 @@ async def test_turn_off_uses_shared_brightness_byte() -> None:
     await NixieDigitLight.async_turn_off(entity)
 
     assert coordinator.queued_single_changes == [(9, 0)]
+
+
+
+def test_light_does_not_override_home_assistant_group_property() -> None:
+    """A digit light keeps HA's reserved group property unset and entity IDs stable."""
+    coordinator = FakeCoordinator()
+    entry = SimpleNamespace(entry_id="test_entry")
+
+    entity = NixieDigitLight(coordinator, entry, 1)
+
+    assert entity.group is None
+    assert entity.hue_index == 1
+    assert entity.saturation_index == 2
+    assert entity._attr_unique_id == "test_entry_colour_group_1"

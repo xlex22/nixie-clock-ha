@@ -41,6 +41,7 @@ The GitHub Actions workflow at `.github/workflows/validate.yaml` runs Marketplac
 - Off and all five colour preset byte mappings.
 - Preset current-option matching, including Off and custom colour combinations.
 - Native light shared on/off state, brightness, HS conversion and byte mapping.
+- Digit-light construction leaves Home Assistant's reserved `group` property untouched and retains the existing light unique IDs.
 
 The tests use synthetic protocol data and fake coordinators. They do not connect to a physical clock and do not replace hardware validation.
 
