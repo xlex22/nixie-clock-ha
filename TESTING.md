@@ -1,6 +1,6 @@
 # Testing and release validation
 
-This document describes the automated checks and the physical-device checks used before the 1.0.0 stable release.
+This document records the automated checks and physical-device validation for the 1.0.0 stable code.
 
 ## Automated checks
 
@@ -69,11 +69,11 @@ Before a stable release, repeat the following against the NixTime-W Wendy clock:
 
 ## Stable-release checklist
 
-- [x] Automated tests pass in GitHub Actions (46 passed on the 1.0.0-beta.2 candidate).
+- [x] Automated tests pass in GitHub Actions (47 passed on the 1.0.0-beta.2 candidate).
 - [x] Home Assistant hassfest passes.
 - [x] Marketplace validation passes without ignored checks.
-- [ ] Physical-device regression checklist is complete on the candidate build.
-- [x] Documentation and installation instructions are updated for the 1.0.0-beta.1 candidate; final install/update check still pending.
+- [x] Core physical-device regression passed on the release candidate; the beta.2 update was separately checked for the Home Assistant entity compatibility fix.
+- [x] Documentation and installation instructions are updated for 1.0.0; the owner confirmed the beta.2 update and Home Assistant restart.
 - [ ] The Home Assistant version compatibility range is stated and verified.
 - [x] Add an explicit OSI-approved MIT software license.
 - [x] Add a GitHub repository description and relevant topics; confirm issues remain enabled.

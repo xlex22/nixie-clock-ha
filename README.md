@@ -69,11 +69,11 @@ The clock is also associated with a companion **WeChat Mini Program (小程序)*
 - Preserves unrelated settings and reserved bytes when writing.
 - Verifies settings with a follow-up query.
 
-## Version 1.0.0-beta.2 — release candidate
+## Version 1.0.0 — stable
 
-This release candidate consolidates the 1.0.0 protocol and release-readiness work. Settings writes and time synchronization now complete a full three-frame status exchange on the same BLE connection before disconnecting. LED, switch and timer edits retain edited-byte readback verification. Time synchronization preserves all three timer values; because the clock's RTC fields do not provide reliable readback, users should confirm the displayed time physically.
+Version 1.0.0 consolidates the BLE protocol, native digit lights, presets, scenes/automation support, diagnostics and release-readiness fixes. Settings writes and time synchronization complete a full three-frame status exchange on the same BLE connection before disconnecting. LED, switch and timer edits retain edited-byte readback verification. Time synchronization preserves all three timer values; because the clock's RTC fields do not provide reliable readback, users should confirm the displayed time physically.
 
-Automated validation for this candidate passes: 46 Python tests, Home Assistant hassfest and HACS Marketplace validation. The physical-device regression checklist in [TESTING.md](TESTING.md) remains mandatory before the stable 1.0.0 release.
+Validation passed: 47 Python tests, Home Assistant hassfest and HACS Marketplace validation. The owner confirmed the physical feature regression on the release-candidate build and verified that the beta.2 compatibility update removes the reserved-attribute warning while retaining the four existing digit-light entities. A GitHub release/tag and public Marketplace catalog submission are separate publishing steps.
 
 ## Version 0.4.1 — preset brightness and integration icon
 
@@ -132,9 +132,9 @@ See [INSTALL.md](INSTALL.md) for step-by-step installation and updates, [TESTING
 | 0.3.1 | Diagnostics and manual refresh (implemented; physically validated) |
 | 0.4.0 | Presets, scenes and automation support (implemented; physically validated) |
 | 0.4.1 | Off preset, preset brightness behavior and integration icon (implemented; physically validated) |
-| 1.0.0-beta.2 | Release candidate: automated tests and Marketplace validation pass; physical regression pending |
+| 1.0.0 | Stable source: protocol, entity, physical regression and compatibility checks completed |
 
-Feature milestones through 0.4.1 have been physically confirmed. The 1.0.0-beta.2 candidate passes automated protocol/entity and guarded-write tests, Marketplace validation and hassfest. The final physical regression and install/update check remain before publishing stable 1.0.0.
+Feature milestones through 0.4.1 and the 1.0.0 release-candidate regression have been physically confirmed. The beta.2 update was installed and checked against the Home Assistant reserved-attribute warning. GitHub release/tag publication and submission to the public Marketplace catalog remain separate distribution steps.
 
 ## Safety and limitations
 

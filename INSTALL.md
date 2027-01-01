@@ -1,6 +1,6 @@
 # Installation and test instructions
 
-This guide covers the **1.0.0-beta.2 release candidate** and the **NixTime-W Wendy** clock.
+This guide covers the **1.0.0 stable code** and the **NixTime-W Wendy** clock.
 
 ## Identifying the clock
 
@@ -173,7 +173,7 @@ Routine successful operations no longer produce query, transaction or slider pro
 
 ## Troubleshooting
 
-- **Controls missing:** confirm the installed version is 1.0.0-beta.1 and restart Home Assistant after the update.
+- **Controls missing:** confirm the integration files were updated successfully, then perform a full Home Assistant restart. Keep the existing config entry; do not remove and re-add the integration.
 - **LED control fails:** stop adjusting sliders and copy the Nixie error message from the Home Assistant log.
 - **A write is not confirmed:** the integration checks the relevant frame after writing. Do not repeatedly retry the same setting.
 - **Clock not discovered:** make sure it is powered on and nearby. A Bluetooth proxy may be needed if it is out of range.

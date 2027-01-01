@@ -1,12 +1,14 @@
-## 1.0.0-beta.2 — Release candidate
+## 1.0.0 — Stable
 
-- Fix a Home Assistant compatibility warning by no longer assigning the reserved entity `group` attribute on digit lights; keep digit-light unique IDs unchanged.
-- Complete the three-frame status exchange after all settings writes, including time synchronization, on the same BLE connection.
-- Retain the edited-byte readback check for LED, switch and timer settings. For time synchronization, preserve all three timer values and confirm the post-write time frame arrives; the device's RTC fields are not reliable readback.
-- Expand automated regression coverage for BLE notification cleanup, connection failure handling, recovery after a failed poll, and time synchronization.
-- Declare the integration type as a device and retain Bluetooth connectivity metadata.
-- Add MIT licensing and complete the repository metadata needed for Marketplace validation.
-- CI passed: 46 Python tests, Home Assistant hassfest and HACS Marketplace validation. Physical regression on the release candidate is still required before stable release.
+- Complete the full three-frame status exchange after settings writes and time synchronization on the same BLE connection.
+- Retain edited-byte readback verification for LED, switch and timer settings; preserve all three timer values during time synchronization.
+- Fix Home Assistant compatibility by leaving the reserved entity `group` attribute untouched while preserving all four digit-light unique IDs.
+- Add regression coverage for BLE notification cleanup, connection failure handling, recovery after a failed poll, time synchronization and digit-light entity construction.
+- Declare the integration as a Home Assistant device with Bluetooth connectivity metadata.
+- Add MIT licensing and the repository metadata required for Marketplace validation.
+- Validation: 47 Python tests passed; Home Assistant hassfest and HACS Marketplace validation passed.
+- Physical validation: the owner confirmed the feature regression on the release-candidate build and verified that the 1.0.0-beta.2 update resolves the Home Assistant entity warning without changing the existing light entities.
+
 
 
 
