@@ -2,8 +2,9 @@
 from __future__ import annotations
 
 import asyncio
+from datetime import datetime, timezone
 from types import SimpleNamespace
-from unittest.mock import AsyncMock, call
+from unittest.mock import AsyncMock, call, patch
 
 import pytest
 
@@ -234,3 +235,86 @@ async def test_full_query_waits_for_all_three_frames_before_stopping_notificatio
         "frame_99",
         "stop_notify",
     ]
+
+
+
+async def test_sync_time_preserves_timers_and_refreshes_three_frames_on_same_connection() -> None:
+    """Time sync preserves all timer bytes and performs the full read on its write connection."""
+    client = FakeWriteClient()
+    before = make_frame(0x99, 0x66)
+    before[7:13] = bytes((10, 11, 12, 13, 14, 15))
+
+    led = make_frame(0x7F, 0x55)
+    led[1:11] = bytes((1, 2, 3, 4, 5, 6, 7, 8, 128, 3))
+    switches = make_frame(0x16, 0xE9)
+    switches[1:9] = bytes((1, 1, 0, 0, 1, 1, 0, 1))
+    after_time = make_frame(0x99, 0x66)
+    after_time[7:13] = before[7:13]
+
+    full_status = {
+        0x7F: bytes(led),
+        0x16: bytes(switches),
+        0x99: bytes(after_time),
+    }
+
+    async def query_frames(_client, required=None):
+        client.events.append("query")
+        if required is not None:
+            assert required == {0x99}
+            return {0x99: bytes(before)}
+        assert set(full_status) == {0x7F, 0x16, 0x99}
+        return full_status
+
+    coordinator = SimpleNamespace(
+        _lock=asyncio.Lock(),
+        _async_connect=AsyncMock(return_value=client),
+        _query_frames=AsyncMock(side_effect=query_frames),
+        _decode=NixieCoordinator._decode,
+        _with_pending_led_changes=lambda data: data,
+        data={"previous": "keep"},
+        last_sync=None,
+        last_refresh=None,
+        async_request_refresh=AsyncMock(),
+    )
+    coordinator.async_set_updated_data = lambda data: setattr(coordinator, "data", data)
+
+    fixed_now = datetime(2027, 1, 1, 12, 34, 56, tzinfo=timezone.utc)
+    with patch(
+        "custom_components.nixie_clock.coordinator.dt_util.now",
+        return_value=fixed_now,
+    ):
+        result = await NixieCoordinator.async_sync_time(coordinator)
+
+    expected_frame = bytes(
+        [0x99, 56, 34, 12, 1, 1, 27, *before[7:13], 0x66]
+    )
+    assert client.writes == [(CHAR_UUID, expected_frame, True)]
+    assert coordinator._query_frames.await_args_list == [
+        call(client, {0x99}),
+        call(client),
+    ]
+    assert client.events == ["query", "write", "query", "disconnect"]
+    assert client.disconnect.await_count == 1
+    coordinator.async_request_refresh.assert_not_awaited()
+    assert coordinator.last_sync == fixed_now.isoformat()
+    assert coordinator.last_refresh is not None
+    assert coordinator.data["previous"] == "keep"
+    assert coordinator.data["handshake_complete"] is True
+    assert coordinator.data["brightness"] == 128
+    assert result == expected_frame.hex(" ").upper()
+
+
+async def test_sync_time_does_not_write_without_initial_time_frame() -> None:
+    """A missing timer/time frame prevents the clock's time from being overwritten."""
+    client = FakeWriteClient()
+    coordinator = SimpleNamespace(
+        _lock=asyncio.Lock(),
+        _async_connect=AsyncMock(return_value=client),
+        _query_frames=AsyncMock(return_value={}),
+    )
+
+    with pytest.raises(RuntimeError, match="no time was written"):
+        await NixieCoordinator.async_sync_time(coordinator)
+
+    assert client.writes == []
+    client.disconnect.assert_awaited_once()

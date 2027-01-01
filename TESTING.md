@@ -34,6 +34,7 @@ The GitHub Actions workflow at `.github/workflows/validate.yaml` runs Marketplac
 - Notification acceptance and rejection of malformed frames.
 - LED write input validation.
 - Guarded setting transaction order: query current frame, write once, query for readback, and disconnect.
+- Time synchronization preserves the three timer values, writes the local date/time, then performs a full three-frame exchange on the same connection.
 - Full three-frame status exchange after a setting write, on the same BLE connection.
 - Frame-specific queries stop after the requested frame; full queries retain notifications until all three valid response frames arrive.
 - No-write behavior when the current frame is missing, rejection of mismatched readback, and notification-before-query ordering.
@@ -59,7 +60,7 @@ Before a stable release, repeat the following against the NixTime-W Wendy clock:
 10. Exercise the Home Assistant scene and automation examples.
 11. Exercise the switches, all three timer values and 12/24-hour selection.
 12. Change a light colour/brightness, a switch and a timer separately. Confirm each physical change applies promptly without pressing Refresh status. Record any delay (the current observed result is almost immediate, with one observation around five seconds).
-13. Test Sync time on the clock display; the observed time-frame readback does not provide usable RTC readback for independent verification.
+13. Test Sync time on the clock display; confirm that all timer values remain unchanged and the post-write three-frame exchange completes on the same connection. The observed time-frame RTC fields do not provide usable independent readback of the date/time.
 14. Confirm manual Refresh status updates the Last successful refresh timestamp after a complete poll.
 15. Restart Home Assistant with the clock available and unavailable; confirm expected setup and recovery behavior.
 16. Confirm logs remain quiet during successful writes and surface warnings/errors on communication or verification failures.
@@ -73,8 +74,8 @@ Before a stable release, repeat the following against the NixTime-W Wendy clock:
 - [ ] Physical-device regression checklist is complete on the candidate build.
 - [ ] Documentation, screenshots and install/update instructions match the candidate version.
 - [ ] The Home Assistant version compatibility range is stated and verified.
-- [ ] Decide and add an explicit OSI-approved software license.
-- [ ] Add a GitHub repository description and relevant topics; confirm issues remain enabled.
+- [x] Add an explicit OSI-approved MIT software license.
+- [x] Add a GitHub repository description and relevant topics; confirm issues remain enabled.
 - [ ] Confirm the release tag matches the integration manifest version and publish a full GitHub release.
 - [ ] Submit the repository to the Home Assistant Marketplace catalog (`hacs/default`) after all catalog checks pass.
 - [ ] Confirm the stable package installs cleanly from the intended distribution path.

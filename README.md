@@ -86,7 +86,7 @@ Version 0.3.1's digit names, simplified controls, manual refresh button and last
 
 A setting is still written only after the relevant current frame has been received, and the changed bytes are checked against the relevant follow-up response.
 
-After each setting write, the integration performs a complete three-frame status exchange on the same BLE connection and verifies the edited frame before reporting success. This follows the observed behavior that the physical clock applies changes much more promptly when a full status exchange follows the write. The owner has physically tested this change across lights, switches and timers: updates are now almost immediate, with one observed delay of approximately five seconds. The exact firmware or BLE-bridge mechanism behind the improvement remains unconfirmed.
+After each setting write, the integration performs a complete three-frame status exchange on the same BLE connection and verifies the edited frame before reporting success. Time synchronization follows the same connection pattern: it preserves the three timer values, writes the current local date/time and performs a full three-frame exchange before disconnecting. The clock's RTC fields are not reliable readback, so the post-write time frame confirms completion of the exchange but cannot independently verify the written date/time. The owner has physically tested prompt setting application across lights, switches and timers: updates are now almost immediate, with one observed delay of approximately five seconds. The exact firmware or BLE-bridge mechanism behind the improvement remains unconfirmed.
 
 ## Tested status
 

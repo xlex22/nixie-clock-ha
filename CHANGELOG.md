@@ -2,7 +2,8 @@
 
 ## Unreleased — 1.0.0 development
 
-- Perform a complete three-frame status exchange after every setting write on the same BLE connection. Keep the edited-frame readback check as the success criterion. Physically tested across light, switch and timer controls; the owner reports almost immediate application, with one observed delay of approximately five seconds. The underlying firmware/bridge cause remains unconfirmed.
+- Perform a complete three-frame status exchange after every settings write, including time synchronization, on the same BLE connection. Keep the edited-frame readback check as the success criterion for configurable settings. Time synchronization preserves all three timer values and uses the post-write time-frame response only to confirm that the exchange completed; the device's RTC fields are not reliable readback. The full behavior has been tested with synthetic BLE responses; physical time-sync regression remains on the release checklist.
+- The owner has physically tested prompt application across light, switch and timer controls; updates were almost immediate, with one observed delay of approximately five seconds. The underlying firmware/bridge cause remains unconfirmed.
 
 
 ## 0.4.1

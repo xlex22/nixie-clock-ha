@@ -138,12 +138,13 @@ The native digit lights are supported directly by Home Assistant scenes and stan
 
 The release also retains the quieter logging introduced during housekeeping: routine BLE timing and slider progress messages are removed.
 
-The per-frame query path retained from 0.2.4 waits only for the response relevant to each operation:
+The pre-write query waits only for the response relevant to each operation:
 
-- LED controls read and verify `0x7F`.
-- Switches read and verify `0x16`.
-- Timer controls and time sync read and verify `0x99`.
-- Normal diagnostic refresh still collects all three frames.
+- LED controls read `0x7F`.
+- Switches read `0x16`.
+- Timer controls and time sync read `0x99`.
+
+After a setting write, the integration performs the full three-frame exchange on the same BLE connection. LED, switch and timer edits are verified against the edited bytes. Time synchronization preserves the three timer values and completes the full exchange, but the clock's RTC fields do not provide reliable date/time readback. Normal diagnostic refresh also collects all three frames.
 
 The current frame is still read before editing, unrelated bytes in that frame are preserved, and a follow-up query still verifies the change. The coordinator keeps the last reported values for unrelated entity groups instead of clearing them during a partial settings query.
 

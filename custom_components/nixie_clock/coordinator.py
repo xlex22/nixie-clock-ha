@@ -405,7 +405,8 @@ class NixieCoordinator(DataUpdateCoordinator):
         await self.async_write_setting(0x99, {index: minute, index + 1: hour})
 
     async def async_sync_time(self):
-        """Query first, preserve timer bytes, then write current local date/time."""
+        """Write current local time, preserve timers, and refresh on the same connection."""
+        updated_data = None
         async with self._lock:
             client = await self._async_connect()
             try:
@@ -431,9 +432,34 @@ class NixieCoordinator(DataUpdateCoordinator):
                     ]
                 )
                 await client.write_gatt_char(CHAR_UUID, frame, response=True)
+
+                # Keep time synchronization consistent with other settings writes:
+                # complete the three-frame status exchange before disconnecting.
+                # The clock's RTC fields are not reliable readback, so the 0x99
+                # response confirms the exchange, not the written date/time value.
+                reported = await self._query_frames(client)
+                if reported.get(0x99) is None:
+                    raise RuntimeError(
+                        "The clock did not return its time/timer frame after time synchronization"
+                    )
+
                 self.last_sync = now.isoformat()
+                decoded = self._decode(reported)
+                if decoded["handshake_complete"]:
+                    self.last_refresh = dt_util.utcnow()
+                decoded["last_refresh"] = self.last_refresh
+
+                updated_data = dict(self.data or {})
+                for key, value in decoded.items():
+                    if key.endswith("_frame") and value is None:
+                        continue
+                    if key == "handshake_complete" and not value and updated_data.get(key):
+                        continue
+                    updated_data[key] = value
+                updated_data = self._with_pending_led_changes(updated_data)
             finally:
                 await client.disconnect()
 
-        await self.async_request_refresh()
+        if updated_data is not None:
+            self.async_set_updated_data(updated_data)
         return frame.hex(" ").upper()
