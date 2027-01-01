@@ -119,7 +119,7 @@ See [INSTALL.md](INSTALL.md) for step-by-step installation and updates, [TESTING
 | 0.4.1 | Off preset, preset brightness behavior and integration icon (implemented; physically validated) |
 | 1.0.0 | Automated tests, compatibility review, documentation and stable release (in progress) |
 
-All feature milestones through 0.4.1 have been physically confirmed. The 1.0.0 milestone is now in progress: automated protocol/entity tests, continuous validation, compatibility review and final documentation. A stable release will follow once these checks and remaining release decisions are complete.
+All feature milestones through 0.4.1 have been physically confirmed. The 1.0.0 milestone is now in progress: automated protocol/entity and guarded-write transaction tests, continuous validation, BLE responsiveness investigation, compatibility review and final documentation. A stable release will follow once these checks and remaining release decisions are complete.
 
 ## Safety and limitations
 

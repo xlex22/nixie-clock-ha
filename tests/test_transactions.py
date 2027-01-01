@@ -1,0 +1,174 @@
+"""Tests for guarded BLE setting transactions and query sequencing."""
+from __future__ import annotations
+
+import asyncio
+from types import SimpleNamespace
+from unittest.mock import AsyncMock, call
+
+import pytest
+
+from custom_components.nixie_clock.const import CHAR_UUID, QUERY_FRAME
+from custom_components.nixie_clock.coordinator import NixieCoordinator
+
+
+def make_frame(frame_type: int, footer: int) -> bytearray:
+    """Return a synthetic valid 14-byte status frame."""
+    frame = bytearray(range(14))
+    frame[0] = frame_type
+    frame[13] = footer
+    return frame
+
+
+class FakeWriteClient:
+    """Capture writes and disconnects without using a BLE adapter."""
+
+    def __init__(self) -> None:
+        self.writes: list[tuple[str, bytes, bool]] = []
+        self.disconnect = AsyncMock()
+
+    async def write_gatt_char(self, characteristic, payload, response=True):
+        self.writes.append((characteristic, bytes(payload), response))
+
+
+class FakeQueryClient:
+    """Deliver chosen notifications when the query frame is written."""
+
+    def __init__(self, frames: list[bytearray]) -> None:
+        self.frames = frames
+        self.callback = None
+        self.events: list[str] = []
+
+    async def start_notify(self, _characteristic, callback) -> None:
+        self.events.append("start_notify")
+        self.callback = callback
+
+    async def write_gatt_char(self, characteristic, payload, response=True):
+        assert characteristic == CHAR_UUID
+        assert payload == QUERY_FRAME
+        self.events.append("query")
+        for frame in self.frames:
+            self.callback(None, frame)
+
+    async def stop_notify(self, _characteristic) -> None:
+        self.events.append("stop_notify")
+
+
+@pytest.mark.parametrize(
+    ("frame_type", "footer", "changes"),
+    [
+        (0x7F, 0x55, {9: 0}),   # shared LED brightness
+        (0x16, 0xE9, {8: 1}),   # mute switch
+        (0x99, 0x66, {7: 30}),  # power-off timer minute
+    ],
+)
+async def test_setting_transaction_queries_writes_and_verifies(
+    frame_type: int, footer: int, changes: dict[int, int]
+) -> None:
+    """Each setting transaction queries first, writes, then verifies readback."""
+    client = FakeWriteClient()
+    before = make_frame(frame_type, footer)
+    expected = bytearray(before)
+    for index, value in changes.items():
+        expected[index] = value
+
+    coordinator = SimpleNamespace(
+        _lock=asyncio.Lock(),
+        _async_connect=AsyncMock(return_value=client),
+        _query_frames=AsyncMock(
+            side_effect=[
+                {frame_type: bytes(before)},
+                {frame_type: bytes(expected)},
+            ]
+        ),
+        data={"handshake_complete": True, "unrelated_marker": "preserve-me"},
+        last_error="previous error",
+    )
+    coordinator._with_pending_led_changes = lambda data: data
+    coordinator.async_set_updated_data = lambda data: setattr(
+        coordinator, "data", data
+    )
+
+    await NixieCoordinator.async_write_setting(coordinator, frame_type, changes)
+
+    assert coordinator._query_frames.await_args_list == [
+        call(client, {frame_type}),
+        call(client, {frame_type}),
+    ]
+    assert len(client.writes) == 1
+    characteristic, payload, response = client.writes[0]
+    assert characteristic == CHAR_UUID
+    assert response is True
+    assert payload[0] == frame_type
+    assert payload[13] == footer
+    for index, value in changes.items():
+        assert payload[index] == value
+    for index in range(1, 13):
+        if index not in changes and not (frame_type == 0x99 and 1 <= index <= 6):
+            assert payload[index] == before[index]
+
+    assert coordinator.data["unrelated_marker"] == "preserve-me"
+    assert coordinator.data["handshake_complete"] is True
+    assert coordinator.last_error is None
+    client.disconnect.assert_awaited_once()
+
+
+async def test_setting_transaction_does_not_write_without_initial_frame() -> None:
+    """A missing current frame prevents a write and still disconnects."""
+    client = FakeWriteClient()
+    coordinator = SimpleNamespace(
+        _lock=asyncio.Lock(),
+        _async_connect=AsyncMock(return_value=client),
+        _query_frames=AsyncMock(return_value={}),
+        data={},
+        last_error=None,
+    )
+    coordinator._with_pending_led_changes = lambda data: data
+    updates = []
+    coordinator.async_set_updated_data = updates.append
+
+    with pytest.raises(RuntimeError, match="no setting was written"):
+        await NixieCoordinator.async_write_setting(coordinator, 0x7F, {9: 0})
+
+    assert client.writes == []
+    client.disconnect.assert_awaited_once()
+    assert updates == []
+
+
+async def test_setting_transaction_rejects_mismatched_readback() -> None:
+    """A write is not reported successful if the clock does not echo the value."""
+    client = FakeWriteClient()
+    before = make_frame(0x16, 0xE9)
+    coordinator = SimpleNamespace(
+        _lock=asyncio.Lock(),
+        _async_connect=AsyncMock(return_value=client),
+        _query_frames=AsyncMock(
+            side_effect=[
+                {0x16: bytes(before)},
+                {0x16: bytes(before)},
+            ]
+        ),
+        data={},
+        last_error=None,
+    )
+    coordinator._with_pending_led_changes = lambda data: data
+    updates = []
+    coordinator.async_set_updated_data = updates.append
+
+    with pytest.raises(RuntimeError, match="did not report"):
+        await NixieCoordinator.async_write_setting(coordinator, 0x16, {8: 1})
+
+    assert len(client.writes) == 1
+    client.disconnect.assert_awaited_once()
+    assert updates == []
+
+
+async def test_query_subscribes_before_sending_query_and_stops_notifications() -> None:
+    """The query path starts notifications before sending its request frame."""
+    led = make_frame(0x7F, 0x55)
+    client = FakeQueryClient([led])
+    coordinator = SimpleNamespace(frames={}, _notify_event=None)
+
+    result = await NixieCoordinator._query_frames(coordinator, client, {0x7F})
+
+    assert result == {0x7F: bytes(led)}
+    assert client.events == ["start_notify", "query", "stop_notify"]

@@ -33,6 +33,8 @@ The GitHub Actions workflow at `.github/workflows/validate.yaml` runs the test s
 - Protocol handshake completeness.
 - Notification acceptance and rejection of malformed frames.
 - LED write input validation.
+- Guarded setting transaction order: query current frame, write once, query for readback, and disconnect.
+- No-write behavior when the current frame is missing, rejection of mismatched readback, and notification-before-query ordering.
 - Off and all five colour preset byte mappings.
 - Preset current-option matching, including Off and custom colour combinations.
 - Native light shared on/off state, brightness, HS conversion and byte mapping.
