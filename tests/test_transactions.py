@@ -86,6 +86,7 @@ async def test_setting_transaction_queries_writes_and_verifies(
 
     coordinator = SimpleNamespace(
         _lock=asyncio.Lock(),
+        _decode=NixieCoordinator._decode,
         _async_connect=AsyncMock(return_value=client),
         _query_frames=AsyncMock(side_effect=query_frames),
         data={"handshake_complete": True, "unrelated_marker": "preserve-me"},
@@ -130,6 +131,7 @@ async def test_setting_transaction_does_not_write_without_initial_frame() -> Non
 
     coordinator = SimpleNamespace(
         _lock=asyncio.Lock(),
+        _decode=NixieCoordinator._decode,
         _async_connect=AsyncMock(return_value=client),
         _query_frames=AsyncMock(side_effect=query_frames),
         data={},
@@ -160,6 +162,7 @@ async def test_setting_transaction_rejects_mismatched_readback() -> None:
 
     coordinator = SimpleNamespace(
         _lock=asyncio.Lock(),
+        _decode=NixieCoordinator._decode,
         _async_connect=AsyncMock(return_value=client),
         _query_frames=AsyncMock(side_effect=query_frames),
         data={},
@@ -183,6 +186,9 @@ async def test_query_subscribes_before_sending_query_and_stops_notifications() -
     led = make_frame(0x7F, 0x55)
     client = FakeQueryClient([led])
     coordinator = SimpleNamespace(frames={}, _notify_event=None)
+    coordinator._notification = lambda sender, data: NixieCoordinator._notification(
+        coordinator, sender, data
+    )
 
     result = await NixieCoordinator._query_frames(coordinator, client, {0x7F})
 
