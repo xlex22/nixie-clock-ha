@@ -22,7 +22,7 @@ class FakeCoordinator:
     async def async_queue_led_change(self, index: int, value: int) -> None:
         self.queued_single_changes.append((index, value))
 
-    async def async_add_listener(self, _listener):
+    def async_add_listener(self, _listener):
         """Provide the coordinator listener API used by CoordinatorEntity."""
         return lambda: None
 
