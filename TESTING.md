@@ -34,7 +34,8 @@ The GitHub Actions workflow at `.github/workflows/validate.yaml` runs the test s
 - Notification acceptance and rejection of malformed frames.
 - LED write input validation.
 - Guarded setting transaction order: query current frame, write once, query for readback, and disconnect.
-- Full three-frame status exchange after a setting write, while keeping the same BLE connection open.
+- Full three-frame status exchange after a setting write, on the same BLE connection.
+- Frame-specific queries stop after the requested frame; full queries retain notifications until all three valid response frames arrive.
 - No-write behavior when the current frame is missing, rejection of mismatched readback, and notification-before-query ordering.
 - Off and all five colour preset byte mappings.
 - Preset current-option matching, including Off and custom colour combinations.
@@ -57,11 +58,12 @@ Before a stable release, repeat the following against the NixTime-W Wendy clock:
 9. Confirm preset selection leaves the backlight animation mode unchanged.
 10. Exercise the Home Assistant scene and automation examples.
 11. Exercise the switches, all three timer values and 12/24-hour selection.
-12. After each setting change, observe whether the physical display applies it before any manual Refresh status press; record whether the full post-write status exchange changes the behavior.
+12. Change a light colour/brightness, a switch and a timer separately. Confirm each physical change applies promptly without pressing Refresh status. Record any delay (the current observed result is almost immediate, with one observation around five seconds).
 13. Test Sync time on the clock display; the observed time-frame readback does not provide usable RTC readback for independent verification.
 14. Confirm manual Refresh status updates the Last successful refresh timestamp after a complete poll.
 15. Restart Home Assistant with the clock available and unavailable; confirm expected setup and recovery behavior.
 16. Confirm logs remain quiet during successful writes and surface warnings/errors on communication or verification failures.
+17. Confirm a successful setting write completes its full three-frame post-write status exchange on the same connection and that readback matches the edited setting.
 
 ## Stable-release checklist
 

@@ -2,7 +2,7 @@
 
 ## Unreleased — 1.0.0 development
 
-- Extend post-write verification to keep BLE notifications active through the complete three-frame status exchange on the same connection. This is an experiment to investigate the observed Refresh status effect; the edited frame is still required to match the requested values before a setting write is considered successful.
+- Perform a complete three-frame status exchange after every setting write on the same BLE connection. Keep the edited-frame readback check as the success criterion. Physically tested across light, switch and timer controls; the owner reports almost immediate application, with one observed delay of approximately five seconds. The underlying firmware/bridge cause remains unconfirmed.
 
 
 ## 0.4.1

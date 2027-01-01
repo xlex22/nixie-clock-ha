@@ -86,7 +86,7 @@ Version 0.3.1's digit names, simplified controls, manual refresh button and last
 
 A setting is still written only after the relevant current frame has been received, and the changed bytes are checked against the relevant follow-up response.
 
-During 1.0.0 development, each setting write now keeps the same BLE connection and notification subscription open for a complete three-frame status exchange after the write. This is an experiment to test the reported observation that a full Refresh status operation makes the physical clock apply a pending change. The edited frame is still explicitly checked before the write is treated as successful; this change does not yet establish the underlying cause.
+After each setting write, the integration performs a complete three-frame status exchange on the same BLE connection and verifies the edited frame before reporting success. This follows the observed behavior that the physical clock applies changes much more promptly when a full status exchange follows the write. The owner has physically tested this change across lights, switches and timers: updates are now almost immediate, with one observed delay of approximately five seconds. The exact firmware or BLE-bridge mechanism behind the improvement remains unconfirmed.
 
 ## Tested status
 

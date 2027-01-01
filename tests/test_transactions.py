@@ -51,7 +51,9 @@ class FakeQueryClient:
         assert payload == QUERY_FRAME
         self.events.append("query")
         for frame in self.frames:
+            await asyncio.sleep(0)
             self.callback(None, frame)
+            self.events.append(f"frame_{frame[0]:02X}")
 
     async def stop_notify(self, _characteristic) -> None:
         self.events.append("stop_notify")
@@ -192,7 +194,7 @@ async def test_setting_transaction_rejects_mismatched_readback() -> None:
 
 
 async def test_query_subscribes_before_sending_query_and_stops_notifications() -> None:
-    """The query path starts notifications before sending its request frame."""
+    """A frame-specific query listens only for the requested response frame."""
     led = make_frame(0x7F, 0x55)
     client = FakeQueryClient([led])
     coordinator = SimpleNamespace(frames={}, _notify_event=None)
@@ -203,4 +205,32 @@ async def test_query_subscribes_before_sending_query_and_stops_notifications() -
     result = await NixieCoordinator._query_frames(coordinator, client, {0x7F})
 
     assert result == {0x7F: bytes(led)}
-    assert client.events == ["start_notify", "query", "stop_notify"]
+    assert client.events == ["start_notify", "query", "frame_7F", "stop_notify"]
+
+
+async def test_full_query_waits_for_all_three_frames_before_stopping_notifications() -> None:
+    """A full refresh keeps notifications active until LED, switch and timer frames arrive."""
+    led = make_frame(0x7F, 0x55)
+    switches = make_frame(0x16, 0xE9)
+    timers = make_frame(0x99, 0x66)
+    client = FakeQueryClient([led, switches, timers])
+    coordinator = SimpleNamespace(frames={}, _notify_event=None)
+    coordinator._notification = lambda sender, data: NixieCoordinator._notification(
+        coordinator, sender, data
+    )
+
+    result = await NixieCoordinator._query_frames(coordinator, client)
+
+    assert result == {
+        0x7F: bytes(led),
+        0x16: bytes(switches),
+        0x99: bytes(timers),
+    }
+    assert client.events == [
+        "start_notify",
+        "query",
+        "frame_7F",
+        "frame_16",
+        "frame_99",
+        "stop_notify",
+    ]
