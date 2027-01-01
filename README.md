@@ -4,6 +4,36 @@ A Home Assistant custom integration for the **NixTime-W Wendy** Nixie clock, usi
 
 **Model identification:** the model name is transcribed from the product box as **NixTime-W Wendy**.
 
+## Hardware identification and variant compatibility
+
+### Confirmed hardware
+
+The physical unit used for development is labelled **NixTime-W Wendy** on its product box. It is a four-digit clock fitted with **four IN-12 Nixie tubes** and RGB illumination.
+
+A retailer listing for product code **NixTime-W** describes the corresponding product family as a four-tube IN-12 RGB Nixie clock, powered from **5 V over USB-C**, with a multi-button **IR remote control** supplied. This is useful corroboration for the external model/features, but it is a reseller listing rather than an OEM schematic or a controller-board revision document: [NixTime-W product listing (IQ Electric)](https://www.iqelectric.ro/accesorii-pc-retelistica/ceas-cu-tuburi-nixie-cu-cutie-w.html).
+
+The clock also has an onboard **infrared receiver** for its handheld remote. The current Home Assistant integration communicates over BLE only; it does not decode IR signals or send commands through the IR receiver. IR operation is therefore separate from the BLE functionality documented here.
+
+### BLE controller/module identification
+
+The supplied close-up shows a small soldered daughterboard/module on the clock PCB, with a central IC and a metal-can frequency-reference component. However, the IC/module markings are not legible in the supplied photograph. I cannot reliably identify the BLE SoC, module manufacturer or module part number from this image, and none is assumed in this project.
+
+The experimentally confirmed BLE identity is the **protocol profile**, not the silicon vendor:
+
+- Advertised local name: `NIXIE`
+- GATT service: `0000fff0-0000-1000-8000-00805f9b34fb`
+- GATT characteristic: `0000fff1-0000-1000-8000-00805f9b34fb`
+- Query frame: `23000000000000000000000000E8`
+- Expected 14-byte status frames: LED `0x7F` (footer `0x55`), switch `0x16` (footer `0xE9`), and time/timers `0x99` (footer `0x66`).
+
+### Which variants may work?
+
+The physically validated target is the **NixTime-W Wendy** unit described above. Other clocks should be treated as *candidate-compatible*, not confirmed-compatible, even if they also use IN-12 tubes, an acrylic enclosure, RGB lighting or a similar IR remote.
+
+A candidate variant is worth testing when it exposes the same `NIXIE` BLE advertisement, FFF0 service and FFF1 characteristic, and responds to the query with the same three 14-byte frame types and semantics. For this integration's current four-light model, it must also implement the four colour-group values and shared master-brightness byte as described above. Matching only the tube type or product appearance is not enough to establish compatibility; different controller boards or firmware revisions may use a different BLE protocol.
+
+Before listing another model as supported, its complete BLE handshake and read/write/readback behavior must be tested. Please provide the model/box label, a clear photograph of both sides of the BLE module (with the IC top marking in focus), and a BLE service/characteristic scan when assessing another variant.
+
 ## Clock photos
 
 | Front view | Rear / power connection |
