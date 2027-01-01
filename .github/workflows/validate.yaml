@@ -58,18 +58,14 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v7
-      - name: Confirm stable manifest version
+      - name: Read manifest version
+        id: meta
         run: |
-          python - <<'PY'
-          import json
-          from pathlib import Path
-
-          manifest = json.loads(Path("custom_components/nixie_clock/manifest.json").read_text())
-          if manifest.get("version") != "1.0.0":
-              raise SystemExit(f"Refusing to publish unexpected version: {manifest.get('version')!r}")
-          PY
+          version="$(python -c 'import json; from pathlib import Path; print(json.loads(Path("custom_components/nixie_clock/manifest.json").read_text())["version"])')"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
       - name: Check whether release already exists
         id: existing
+        if: steps.meta.outputs.version == '1.0.0'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -79,7 +75,7 @@ jobs:
             echo "exists=false" >> "$GITHUB_OUTPUT"
           fi
       - name: Publish v1.0.0
-        if: steps.existing.outputs.exists != 'true'
+        if: steps.meta.outputs.version == '1.0.0' && steps.existing.outputs.exists != 'true'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v1.0.0
