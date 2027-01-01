@@ -138,4 +138,6 @@ The clock's observed RTC readback fields were zero, so verify time sync on the p
 
 ## License
 
-No license has been assigned. Until one is added, standard copyright restrictions apply. The Amber project is a protocol reference and is not the author of this integration.
+This integration is distributed under the **MIT License**. See [LICENSE](LICENSE) for the full text.
+
+The Amber project is a protocol reference and is not the author of this integration.
